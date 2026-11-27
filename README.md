@@ -10,6 +10,16 @@ Three tabs at the bottom:
 
 It also learns your usual weekdays and offers them as one-tap entries, works offline after the first visit and can be added to a phone's home screen.
 
+## How it learns
+
+Everything is learned on the device, from what you log. Nothing is sent anywhere.
+
+- **Which techniques work for you.** After a technique you rate your stress. Ebb compares how far it fell with how far it usually falls from that level, so a technique gets no credit for a drop that would have happened anyway. Tense and calm moments are tracked separately, recent ratings count more, and untested techniques get a small bonus so the estimate keeps improving.
+- **A forecast of your stress.** A ridge regression is refitted on all your ratings each time you save. It uses the time of day, weekday or weekend, what you were doing, coffee, a short night, time outside and how long the day has been. It starts after 8 ratings, warns you before a stretch that usually runs tense, and lists the patterns it found in the Tracker.
+- **The order of suggestions** also depends on how recent your last rating is, how many minutes are left before the next thing in your plan, and how demanding the day has been.
+
+These are small statistical models written in plain JavaScript in `index.html`, not a hosted AI model: a static page has no server that could hold a key.
+
 ## Install on an iPhone
 
 1. Open https://rempemat-eng.github.io/ebb/ in Safari.

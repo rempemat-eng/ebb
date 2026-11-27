@@ -28,7 +28,17 @@
   --glow: #C4852A;
   --font-display: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
   --font-body: 'Lexend', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  /* stress levels 1 to 5, from the calm accent to the warm one */
+  --l1: var(--accent); --l2: var(--accent); --l3: var(--muted); --l4: var(--glow); --l5: var(--glow);
+  --lift: 0 14px 30px -22px rgb(20 40 40 / 0.45);
   color-scheme: light;
+}
+@supports (color: color-mix(in oklab, red, blue)) {
+  :root {
+    --l2: color-mix(in oklab, var(--accent) 72%, var(--glow));
+    --l3: color-mix(in oklab, var(--accent) 45%, var(--glow));
+    --l4: color-mix(in oklab, var(--accent) 18%, var(--glow));
+  }
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -48,6 +58,8 @@
   --line: #273133; --accent: #76A79F; --glow: #C4914E;
   color-scheme: dark;
 }
+
+.l1 { --lv: var(--l1); } .l2 { --lv: var(--l2); } .l3 { --lv: var(--l3); } .l4 { --lv: var(--l4); } .l5 { --lv: var(--l5); }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -86,12 +98,15 @@ a { color: var(--accent); text-underline-offset: 0.18em; }
 .now h1 { font-family: var(--font-display); font-weight: 300; font-size: clamp(2.1rem, 9vw, 3rem); line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance; }
 .lede { font-size: 1rem; color: var(--ink); max-width: 30rem; }
 .curve { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.4rem; }
-#curve, #curve svg { width: 100%; height: 142px; display: block; }
+#curve { width: 100%; height: 118px; display: block; }
+#curve svg { width: 100%; height: 100%; display: block; }
+.cg0 { stop-color: var(--accent); stop-opacity: 0.28; }
+.cg1 { stop-color: var(--accent); stop-opacity: 0.02; }
 #curve svg { overflow: visible; }
 #scale-note:empty { display: none; }
 .curve figcaption { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.c-line { fill: none; stroke: var(--accent); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-.c-area { fill: var(--accent); opacity: 0.1; }
+.c-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.c-area { fill: url(#cg); }
 .c-sleep { fill: var(--ink); opacity: 0.05; }
 .c-base { stroke: var(--line); stroke-width: 1; }
 .c-tick { stroke: var(--muted); stroke-width: 1; opacity: 0.6; }
@@ -111,7 +126,7 @@ a { color: var(--accent); text-underline-offset: 0.18em; }
 .c-act.hard { fill: var(--glow); }
 .c-act.work { fill: var(--accent); }
 .c-act.rest { fill: var(--bg); stroke: var(--accent); stroke-width: 1; }
-.c-s circle { fill: var(--bg); stroke: var(--muted); stroke-width: 1; }
+.c-s circle { fill: var(--bg); stroke: var(--lv, var(--muted)); stroke-width: 1.5; }
 .c-s text { fill: var(--ink); font-family: var(--font-body); font-size: 10px; font-weight: 500; text-anchor: middle; }
 #plan-line:empty { display: none; }
 #plan-line { color: var(--ink); font-weight: 400; font-size: 0.9375rem; }
@@ -119,9 +134,11 @@ a { color: var(--accent); text-underline-offset: 0.18em; }
 /* One-tap stress level */
 .stress { gap: 0.6rem; }
 .scale { display: flex; gap: 0.6rem; }
-.lvl { flex: 1 1 0; min-width: 0; max-width: 4rem; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; display: grid; place-items: center; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
-.lvl:hover { border-color: var(--accent); }
-.lvl[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.lvl { flex: 1 1 0; min-width: 0; max-width: 4rem; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; line-height: 1; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
+.lvl::after { content: ''; width: 34%; height: 3px; border-radius: 2px; background: var(--lv, var(--accent)); }
+.lvl:hover { border-color: var(--lv, var(--accent)); }
+.lvl[aria-pressed="true"] { background: var(--lv, var(--accent)); border-color: var(--lv, var(--accent)); color: var(--bg); }
+.lvl[aria-pressed="true"]::after { background: var(--bg); }
 .lvl.sm { flex: none; width: 2.75rem; font-size: 1.25rem; }
 .scale-ends { display: flex; justify-content: space-between; max-width: 22.4rem; font-size: 0.8125rem; color: var(--muted); }
 
@@ -149,7 +166,7 @@ a { color: var(--accent); text-underline-offset: 0.18em; }
 
 /* Sections */
 section { display: flex; flex-direction: column; }
-section > h2 { font-family: var(--font-body); font-weight: 500; font-size: 1.0625rem; }
+section > h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.4375rem; line-height: 1.15; letter-spacing: -0.005em; text-wrap: balance; }
 .sub { color: var(--muted); font-size: 0.9063rem; margin-top: 0.15rem; }
 .meta { font-size: 0.8125rem; color: var(--muted); }
 
@@ -171,8 +188,10 @@ textarea { font: inherit; font-size: 0.875rem; color: var(--ink); background: va
 .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
 
 /* The one thing to do */
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: 1.25rem 1.25rem 1.1rem; display: flex; flex-direction: column; gap: 0.9rem; }
-.eyebrow { font-size: 0.8125rem; font-weight: 500; color: var(--glow); letter-spacing: 0.02em; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 1.1rem; box-shadow: var(--lift); padding: 1.3rem 1.25rem 1.1rem; display: flex; flex-direction: column; gap: 0.9rem; }
+.reason { font-size: 0.9063rem; color: var(--muted); margin-top: -0.35rem; }
+.eyebrow { font-size: 0.8125rem; font-weight: 500; color: var(--glow); letter-spacing: 0.02em; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.eyebrow .dur { color: var(--muted); font-weight: 400; border: 1px solid var(--line); border-radius: 99px; padding: 0.05rem 0.55rem; letter-spacing: 0; }
 .card h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.75rem; line-height: 1.12; letter-spacing: -0.005em; text-wrap: balance; }
 .steps { counter-reset: s; display: flex; flex-direction: column; gap: 0.6rem; }
 .steps li { counter-increment: s; display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); column-gap: 0.65rem; font-size: 1.0625rem; font-weight: 400; line-height: 1.45; }
@@ -255,14 +274,20 @@ input[type="text"], input[type="time"] {
 
 /* Three views, one tab bar */
 .view { display: flex; flex-direction: column; gap: 2rem; }
-.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: center; background: var(--bg); border-top: 1px solid var(--line); padding: 0.4rem 1rem calc(0.4rem + env(safe-area-inset-bottom, 0px)); }
-.tabs-in { width: 100%; max-width: 34rem; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; }
-.tab { min-height: 3rem; border: 0; background: none; color: var(--muted); font-weight: 400; font-size: 0.9688rem; border-radius: 0.8rem; }
-.tab.plus { color: var(--accent); font-weight: 500; }
-.tab[aria-current="page"] { color: var(--ink); font-weight: 500; background: var(--surface); }
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: center; background: var(--bg); border-top: 1px solid var(--line); padding: 0.35rem 1rem calc(0.35rem + env(safe-area-inset-bottom, 0px)); }
+.tabs-in { width: 100%; max-width: 34rem; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; align-items: center; }
+.tab { min-height: 3.25rem; border: 0; background: none; color: var(--muted); font-weight: 400; font-size: 0.75rem; letter-spacing: 0.01em; border-radius: 0.8rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem; transition: color 0.2s ease; }
+.tab svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tab[aria-current="page"] { color: var(--ink); font-weight: 500; }
+.tab[aria-current="page"] svg { stroke: var(--accent); stroke-width: 2; }
+.tab.plus .disc { width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--accent); color: var(--bg); display: grid; place-items: center; box-shadow: var(--lift); }
+.tab.plus .disc svg { stroke: currentColor; stroke-width: 2; width: 1.3rem; height: 1.3rem; }
+.tab.plus { gap: 0; }
+.tab.plus[aria-current="page"] .disc { outline: 2px solid var(--accent); outline-offset: 2px; }
 #act-msg { font-size: 0.9375rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline; margin-top: 0.7rem; }
-#examples { margin-top: 0.5rem; gap: 0.2rem 1rem; }
-#examples .btn-text { text-decoration: none; color: var(--muted); padding: 0.25rem 0; }
+#examples { margin-top: 0.6rem; gap: 0.4rem 0.4rem; }
+#examples .btn-text { text-decoration: none; color: var(--muted); padding: 0.3rem 0.75rem; border: 1px dashed var(--line); border-radius: 99px; font-size: 0.8125rem; }
+#examples .btn-text:hover { border-color: var(--accent); color: var(--accent); }
 #view-add .type-in { margin-top: 0.9rem; }
 #view-add .chips, #view-add .act-form { margin-top: 0.8rem; }
 #view-add .more { margin-top: 0.8rem; }
@@ -278,13 +303,31 @@ input[type="text"], input[type="time"] {
 .wk[aria-pressed="true"] { border-color: var(--accent); background: var(--surface); }
 .wk .v { font-size: 0.8125rem; font-variant-numeric: tabular-nums; min-height: 1.2em; }
 .wk .bar { width: 58%; height: 56px; display: flex; align-items: flex-end; }
-.wk .bar i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--accent); min-height: 2px; }
+.wk .bar i { display: block; width: 100%; border-radius: 5px 5px 0 0; background: var(--lv, var(--accent)); min-height: 2px; }
 .wk .bar i.none { background: var(--line); height: 2px; }
 .wk .bar i.some { background: var(--line); height: 8px; }
 #week-nav { margin-top: 0.5rem; gap: 0.2rem 1.2rem; }
 #week-nav:empty { display: none; }
 .wk .d { font-size: 0.75rem; color: var(--muted); }
-.tl { margin-top: 0.8rem; display: flex; flex-direction: column; }
+#tl-sum:empty { display: none; }
+.tiles { margin-top: 0.9rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.tiles:empty { display: none; }
+.tile { padding: 0.75rem 0.6rem 0.8rem 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.tile + .tile { padding-left: 0.8rem; border-left: 1px solid var(--line); }
+.tile b { font-family: var(--font-display); font-weight: 400; font-size: 1.75rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--lv, var(--ink)); }
+.tile span { font-size: 0.75rem; color: var(--muted); line-height: 1.3; }
+.daychart { margin-top: 1rem; }
+.daychart[hidden] + .tl { margin-top: 0.9rem; }
+.daychart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.dc-grid { stroke: var(--line); stroke-width: 1; }
+.dc-grid.mid { stroke-dasharray: 2 4; }
+.dc-t { fill: var(--muted); font-family: var(--font-body); font-size: 10.5px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.dc-line { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linejoin: round; opacity: 0.7; }
+.dc-dot circle { fill: var(--lv); stroke: var(--bg); stroke-width: 2; }
+.dc-dot text { fill: var(--bg); font-family: var(--font-body); font-size: 10.5px; font-weight: 500; text-anchor: middle; }
+.dc-act-t { fill: var(--bg); font-family: var(--font-body); font-size: 10px; font-weight: 500; }
+.dc-act-t.rest { fill: var(--accent); }
+.tl { margin-top: 0.6rem; display: flex; flex-direction: column; }
 .tl li { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: 0.6rem; padding: 0.6rem 0; border-top: 1px solid var(--line); font-size: 0.9688rem; font-weight: 400; }
 .tl li:last-child { border-bottom: 1px solid var(--line); }
 .tl .tm { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.875rem; padding-top: 0.08rem; }
@@ -313,7 +356,7 @@ footer { font-size: 0.8125rem; color: var(--muted); }
   .intro .c-now { animation: fadeIn 0.9s ease-out 1.4s both; }
   .c-now-halo { animation: breathe 10s ease-in-out infinite; }
   @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-  @keyframes fade { from { opacity: 0; } to { opacity: 0.1; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   @keyframes breathe { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.9); } }
 }
@@ -426,6 +469,8 @@ footer { font-size: 0.8125rem; color: var(--muted); }
   <section aria-labelledby="tl-h">
     <h2 id="tl-h">Today</h2>
     <p class="sub" id="tl-sum"></p>
+    <div id="tiles" class="tiles"></div>
+    <div id="daychart" class="daychart" role="img" aria-label="Stress ratings and activities across the selected day"></div>
     <ul id="tl" class="tl"></ul>
   </section>
 
@@ -501,9 +546,9 @@ footer { font-size: 0.8125rem; color: var(--muted); }
 
 <nav class="tabs" aria-label="Sections">
   <div class="tabs-in">
-    <button type="button" class="tab" data-go="now" aria-current="page">Now</button>
-    <button type="button" class="tab plus" data-go="add">+ Add</button>
-    <button type="button" class="tab" data-go="track">Tracker</button>
+    <button type="button" class="tab" data-go="now" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 17c3 0 3.2-10 6.5-10 3 0 3.6 6.5 7 8.2 1.6.8 3.3 1 5.5 1"/></svg><span>Now</span></button>
+    <button type="button" class="tab plus" data-go="add" aria-label="Add to your day"><span class="disc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button>
+    <button type="button" class="tab" data-go="track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19v-6M12 19V5M19 19v-9"/></svg><span>Tracker</span></button>
   </div>
 </nav>
 
@@ -532,7 +577,7 @@ let saveOK = true, restoredFrom = '', askedPersist = false;
 /* ---------- state: settings, today's log, and what has been learned ---------- */
 const newDay = (key) => ({ key, tags: {}, done: {}, later: {}, off: [], counted: {}, acts: [], stress: [], offActs: [] });
 const blank = () => ({ v: 3, wake: '07:00', bed: '22:00', nudges: false, days: 0, updated: 0,
-  day: newDay(''), actions: {}, habits: {}, hist: [], wakeLog: [], stressBy: { phase: {}, act: {}, hour: {} } });
+  day: newDay(''), actions: {}, habits: {}, hist: [], wakeLog: [], stressBy: { phase: {}, act: {}, hour: {} }, fx: {} });
 const ACT_TYPES = ['workout', 'event', 'deep', 'meet', 'commute', 'social', 'meal', 'outdoors', 'rest', 'tough', 'other'];     // must match ACT below; listed here because saved data is read before ACT exists
 function normalize(o) {
   const b = blank();
@@ -551,6 +596,7 @@ function normalize(o) {
   if (!s.stressBy.act) s.stressBy.act = {};
   if (!s.stressBy.hour) s.stressBy.hour = {};
   if (!Array.isArray(s.wakeLog)) s.wakeLog = [];
+  if (!s.fx || typeof s.fx !== 'object') s.fx = {};
   if (!s.actions || typeof s.actions !== 'object') s.actions = {};
   if (!s.habits || typeof s.habits !== 'object') s.habits = {};
   return s;
@@ -587,6 +633,7 @@ const bedH = () => parseHM(S.bed, 22);
 
 let preview = null;                 // clock hours, or null for the real time
 const previewTags = new Set();      // tags tapped while previewing; never recorded
+let MODEL;                          // the fitted forecast, rebuilt after each save
 let pendingRate = null;             // { id, at }
 let lastKey = '';
 let lastTop = '';
@@ -598,6 +645,7 @@ let resetArmed = 0;
 let remoteRef = null, remoteBusy = false, remoteDirty = false, saveTimer = 0;
 function save() {
   S.updated = Date.now();
+  MODEL = undefined;        // anything saved may be something the forecast should learn from
   // first save of a day: yesterday's state becomes backup 1, the previous backup 1 becomes backup 2
   if (local.get('ebb.backup.day') !== S.day.key) {
     const cur = local.get(KEY_MAIN);
@@ -751,8 +799,10 @@ function typical(type, wd) {
   if (type === 'other') return null;        // one-off things are not a routine
   const pick = (list) => list.map((h) => (h.acts || []).find((a) => a.type === type)).filter(Boolean);
   const all = S.hist.filter((h) => (h.acts || []).length).slice(-14);
-  let xs = pick(S.hist.filter((h) => h.wd === wd).slice(-6));
-  if (xs.length < 2) { xs = pick(all); if (xs.length < 3 || xs.length / all.length < 0.5) return null; }
+  const same = S.hist.filter((h) => h.wd === wd && (h.acts || []).length).slice(-6);
+  let xs = pick(same);
+  if (same.length >= 2) { if (xs.length < 2 || xs.length / same.length < 0.5) return null; }        // this weekday is known: it has to be usual on this weekday
+  else { xs = pick(all); if (xs.length < 3 || xs.length / all.length < 0.5) return null; }
   const med = (v) => v.slice().sort((a, b) => a - b)[Math.floor(v.length / 2)];
   const s = r5(med(xs.map((a) => a.s))), d = Math.max(0.25, r5(med(xs.map((a) => a.e - a.s))));
   return { type, s, e: s + d };
@@ -995,18 +1045,39 @@ function applyPlan(ctx) {
     }
   }
   f.hints = f.hints.slice(0, 2);
-  // how you say you feel
-  const last = S.day.stress[S.day.stress.length - 1];
-  if (ctx.record && last && ctx.nowMs - last.t < 90 * 60e3 && ctx.nowMs >= last.t - 60e3) {
-    f.stress = last.v;
-    if (last.v >= 4) set('wired', 1);
-    if (last.v >= 5) set('acute', 1);
+  // how you say you feel: a rating counts in full for half an hour, then fades over the next ninety minutes
+  const soft = ctx.soft = new Set();
+  const setSoft = (t, w) => { if (w > 0) { set(t, w); if (w < 1) soft.add(t); } };
+  const last = S.day.stress[S.day.stress.length - 1], prev = S.day.stress[S.day.stress.length - 2];
+  const age = last ? (ctx.nowMs - last.t) / 60e3 : Infinity;
+  const w = ctx.record && last && age >= -1 && age < 120 ? Math.ceil((age <= 30 ? 1 : 1 - (age - 30) / 90) * 4) / 4 : 0;
+  const wd = weekdayOf(S.day.key), m = ctx.record ? model() : null, tg = m ? todayRec().tags : [];
+  f.load = dayLoad(acts, tn);
+  if (f.load >= 6 && ctx.record) set('loaded', 1);                                   // a long demanding day: recovery moves up
+  if (w > 0) {
+    f.stress = last.v; f.stressW = w;
+    if (last.v >= 4) setSoft('wired', w);
+    else if (last.v === 3) setSoft('wired', Math.round(w * 2) / 4);
+    else f.calm = w;
+    if (last.v >= 5) setSoft('acute', w);
+    else if (prev && last.t - prev.t < 3 * HOUR && last.v - prev.v >= 2 && last.v >= 3) setSoft('acute', w / 2);      // climbing fast
+  } else if (m) {
+    f.expect = m.predict(featAt(tn, wd, acts, tg));
+    if (f.expect >= 3.5 && !S.day.off.includes('wired')) set('wired', 0.5);             // the forecast says this moment usually runs hot for you
   } else {
     const sp = S.stressBy.phase[ctx.ph.key];
     const hot = (sp && sp.n >= 4 && sp.sum / sp.n >= 3.5) || (f.cur && (() => { const sa = S.stressBy.act[f.cur.type]; return sa && sa.n >= 3 && sa.sum / sa.n >= 3.5; })());
     if (hot && !S.day.off.includes('wired')) set('wired', 0.5);       // this time of day, or this kind of activity, usually runs hot for you
   }
+  ctx.bucket = (w > 0 ? last.v >= 4 : (f.expect || 0) >= 3.5) ? 'hi' : 'lo';
+  // what is coming: if the next two hours are forecast to run tense, prevention moves up now
+  if (m && !ctx.ph.night && !(w > 0 && last.v >= 4)) {
+    let best = 0, at = 0;
+    for (let k = 1; k <= 4; k++) { const pv = m.predict(featAt(tn + k / 2, wd, acts, tg)); if (pv > best) { best = pv; at = tn + k / 2; } }
+    if (best >= 3.3) { f.forecast = { v: best, at }; setSoft('preHot', Math.min(1, Math.ceil((best - 2.8) / 1.2 * 4) / 4)); soft.add('preHot'); }
+  }
 }
+
 function planBump(tn) {
   let b = 0;
   for (const a of S.day.acts) {
@@ -1038,6 +1109,104 @@ function undoStress() {
   drop(S.stressBy.phase, e.p);
   drop(S.stressBy.hour, String(new Date(e.t).getHours()));
   if (e.a) drop(S.stressBy.act, e.a);
+}
+
+/* ---------- learning 1: a forecast of your own stress ----------
+   A ridge regression fitted to every rating you have logged. It learns how your stress moves with the time of day,
+   the kind of day, what you are doing, and what you have logged (coffee, a short night, time outside).
+   It is refitted from your history each time something is saved, runs entirely on this device, and stays silent until it has 8 ratings. */
+const FEATS = ['sin24', 'cos24', 'sin12', 'cos12', 'weekend', 'hard', 'work', 'easy', 'afterHard', 'caffeine', 'shortSleep', 'load', 'outside', 'trained'];
+const FEAT_WORD = { weekend: 'at weekends', hard: 'during workouts, interviews and other hard things', work: 'during work, study and meetings', easy: 'during meals, rest and time with people',
+  afterHard: 'in the hour after something hard', caffeine: 'in the hours after coffee or tea', shortSleep: 'after a short night', outside: 'after time outside', trained: 'once you have trained that day' };
+// Demanding hours up to a moment. Overlapping things count once, at the weight of the hardest (the weights are only used when wt is true).
+function dayLoad(acts, hn, plain) {
+  const hard = acts.filter((a) => (ACT[a.type] || {}).load === 'hard' && a.s < hn), work = acts.filter((a) => (ACT[a.type] || {}).load === 'work' && a.s < hn);
+  if (!hard.length && !work.length) return 0;
+  let sum = 0;
+  for (let t = Math.min(...hard.concat(work).map((a) => a.s)); t < hn - 1e-9; t += 1 / 12) {
+    if (hard.some((a) => t >= a.s - 1e-9 && t < a.e - 1e-9)) sum += (plain ? 1 : 1.5) / 12;
+    else if (work.some((a) => t >= a.s - 1e-9 && t < a.e - 1e-9)) sum += 1 / 12;
+    else if (t > 30) break;
+  }
+  return sum;
+}
+function featAt(hn, wd, acts, tags) {
+  const c = mod(hn, 24) / 24 * 2 * Math.PI, ld = (a) => (ACT[a.type] || {}).load || 'rest';
+  const cur = acts.filter((a) => hn >= a.s && hn < a.e);
+  const tagH = (t) => { const e = tags.find((x) => x.t === t); return e ? normH(e.h) : null; };
+  const within = (t, life) => { const h = tagH(t); return h !== null && hn >= h - 0.05 && hn - h < life; };
+  const trainedAt = tagH('workout');
+  const x = [Math.sin(c), Math.cos(c), Math.sin(2 * c), Math.cos(2 * c), wd === 0 || wd === 6 ? 1 : 0,
+    cur.some((a) => ld(a) === 'hard') ? 1 : 0, cur.some((a) => ld(a) === 'work') ? 1 : 0, cur.some((a) => ld(a) === 'rest') ? 1 : 0,
+    acts.some((a) => ld(a) === 'hard' && hn >= a.e && hn - a.e < 1) ? 1 : 0,
+    within('caffeine', 5) ? 1 : 0, tagH('sleptBadly') !== null ? 1 : 0, Math.min(1.5, dayLoad(acts, hn) / 8),
+    within('outside', 5) || acts.some((a) => a.type === 'outdoors' && hn >= a.e && hn - a.e < 5) ? 1 : 0,
+    (trainedAt !== null && hn >= trainedAt) || acts.some((a) => a.type === 'workout' && hn >= a.e) ? 1 : 0];
+  x.h = mod(hn, 24);
+  return x;
+}
+function model() {
+  if (MODEL !== undefined) return MODEL;
+  const rows = [], today = keyDate(S.day.key).getTime();
+  const take = (rec) => {
+    const age = Math.max(0, Math.round((today - keyDate(rec.k).getTime()) / 864e5));
+    for (const e of rec.stress || []) rows.push({ x: featAt(normH(e.h), rec.wd, rec.acts || [], rec.tags || []), y: e.v, w: Math.max(0.3, Math.pow(0.98, age)), k: rec.k });      // older days count a little less
+  };
+  for (const h of S.hist) take(h);
+  take(recordOf(S.day));
+  if (rows.length < 8) return (MODEL = null);
+  const d = FEATS.length, sw = rows.reduce((a, r) => a + r.w, 0);
+  const mu = (rows.reduce((a, r) => a + r.w * r.y, 0) + 2.5 * 3) / (sw + 3);
+  const A = Array.from({ length: d }, (_, i) => Array.from({ length: d + 1 }, (_, j) => (i === j ? 3 : 0)));       // the 3 on the diagonal keeps it cautious on little data
+  for (const r of rows) for (let i = 0; i < d; i++) { if (!r.x[i]) continue; for (let j = 0; j < d; j++) A[i][j] += r.w * r.x[i] * r.x[j]; A[i][d] += r.w * r.x[i] * (r.y - mu); }
+  for (let i = 0; i < d; i++) {            // solve by elimination
+    let piv = i;
+    for (let k = i + 1; k < d; k++) if (Math.abs(A[k][i]) > Math.abs(A[piv][i])) piv = k;
+    [A[i], A[piv]] = [A[piv], A[i]];
+    for (let k = i + 1; k < d; k++) { const f = A[k][i] / A[i][i]; if (f) for (let j = i; j <= d; j++) A[k][j] -= f * A[i][j]; }
+  }
+  const w = new Array(d).fill(0);
+  for (let i = d - 1; i >= 0; i--) { let v = A[i][d]; for (let j = i + 1; j < d; j++) v -= A[i][j] * w[j]; w[i] = v / A[i][i]; }
+  const byHour = new Array(24).fill(0);
+  for (const r of rows) byHour[Math.floor(r.x.h) % 24]++;
+  const near = (h) => { let c = 0; for (let k = -2; k <= 2; k++) c += byHour[mod(Math.floor(h) + k, 24)]; return Math.min(1, c / 4); };      // how well this hour is covered by your ratings
+  const predict = (x) => Math.max(1, Math.min(5, mu + x.reduce((a, v, i) => a + v * w[i] * (i < 4 && x.h !== undefined ? near(x.h) : 1), 0)));
+  const seen = FEATS.map((_, i) => rows.filter((r) => r.x[i] >= 0.5).length);
+  return (MODEL = { n: rows.length, days: new Set(rows.map((r) => r.k)).size, mu, w, seen, predict, near,
+    err: Math.sqrt(rows.reduce((a, r) => a + (predict(r.x) - r.y) ** 2, 0) / rows.length) });
+}
+const todayRec = () => recordOf(S.day);
+// What the model has found, in words. Only patterns seen at least three times with and three times without, and worth at least a quarter of a point.
+function drivers(m) {
+  const out = [];
+  FEATS.forEach((f, i) => {
+    const n1 = m.seen[i], n0 = m.n - n1;
+    if (!FEAT_WORD[f] || n1 < 3 || n0 < 3) return;
+    const noise = m.err * Math.sqrt(1 / n1 + 1 / n0);            // how large a difference chance alone would produce
+    if (Math.abs(m.w[i]) >= Math.max(0.25, 1.5 * noise)) out.push({ f, d: m.w[i], n: n1 });
+  });
+  return out.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 3);
+}
+
+/* ---------- learning 2: which techniques work for you ----------
+   After each technique you rate, Ebb compares how far your stress fell with how far it usually falls from that level,
+   so a technique is not credited for a drop that would have happened anyway. Tense and calm moments are kept apart. */
+const FX_PRIOR = { hi: 1, lo: 0.2 };
+const bucketOf = (v) => (v >= 3.5 ? 'hi' : 'lo');
+const expectedDrop = (b) => { const g = (S.fx || {})[b] || [0, 0]; return (g[1] + FX_PRIOR[b] * 3) / (g[0] + 3); };
+function learnFrom(id, before, after, wt) {
+  const b = bucketOf(before), drop = before - after, adv = drop - expectedDrop(b);
+  const g = S.fx[b] || (S.fx[b] = [0, 0]);
+  g[0] = g[0] * 0.99 + wt; g[1] = g[1] * 0.99 + wt * drop;
+  const st = stat(id), e = st.e || (st.e = { hi: [0, 0], lo: [0, 0] });
+  e[b][0] = e[b][0] * 0.97 + wt; e[b][1] = e[b][1] * 0.97 + wt * adv;            // recent ratings count a little more
+}
+// The current estimate: m is how many points more (or fewer) than usual this lowers your stress, sd how unsure that still is.
+function effect(id, bucket) {
+  const e = (S.actions[id] || {}).e;
+  if (!e) return { m: 0, n: 0, sd: 1 / Math.sqrt(2), known: false };
+  const n = e.hi[0] + e.lo[0], all = (e.hi[1] + e.lo[1]) / (n + 2), b = e[bucket] || [0, 0];
+  return { m: (b[1] + 2 * (b[0] >= 1 ? all : all / 2)) / (b[0] + 2), n, sd: 1 / Math.sqrt(n + 2), known: true };      // nothing measured in this state yet: lean on the other state at half strength
 }
 
 /* ---------- the typical cortisol day ---------- */
@@ -1333,21 +1502,31 @@ const WORDS = {
 
 /* ---------- learning ---------- */
 const stat = (id) => S.actions[id] || (S.actions[id] = { d: 0, h: 0, r: 0, s: 0, p: {} });
-function personal(id, phaseKey) {
-  const s = S.actions[id];
-  if (!s) return 0;
-  let b = 0;
-  if (s.r >= 1) b += 18 * (s.h / s.r - 0.5) * Math.min(1, s.r / 3);   // did it help when you rated it
-  b += Math.min(s.d || 0, 6) * 1.5;                                    // things you actually do
-  b += Math.min((s.p && s.p[phaseKey]) || 0, 4) * 1.5;                 // and do at this time of day
-  b -= Math.min(s.s || 0, 6) * 2;                                      // things you keep putting off
+function personal(id, phaseKey, bucket) {
+  const s = S.actions[id], fx = effect(id, bucket || 'lo');
+  let b = 5 * fx.sd;                                                    // a small bonus for what is still untested, so Ebb keeps learning
+  if (!s) return b;
+  if (fx.known) b += 28 * Math.max(-1.5, Math.min(1.5, fx.m));          // measured: how much more than usual it lowers your stress
+  else if (s.r >= 1) b += 18 * (s.h / s.r - 0.5) * Math.min(1, s.r / 3);   // older ratings, before drops were measured
+  const tried = (s.d || 0) + (s.s || 0);
+  let habit = 20 * (((s.d || 0) + 1) / (tried + 2) - 0.5) * Math.min(1, tried / 4)      // how likely you are to actually do it when offered
+    + Math.min((s.p && s.p[phaseKey]) || 0, 4) * 1.5;                                    // and whether you do it at this time of day
+  if (habit > 0 && fx.known && fx.m < 0) habit = 0;                     // doing something often is no reason to keep offering it if it does not help
+  b += habit;
   return b;
 }
+const needMin = (a) => { const t = a.mins; if (/second/.test(t)) return 1; if (/from now/.test(t)) return 0; const m = /(\d+)/.exec(t), v = m ? +m[1] : 5; return /up to/.test(t) ? Math.min(15, v) : v; };
+const FAMILY = { sigh: 'breath', pmr: 'breath', cold: 'breath', touch: 'breath', light: 'out', lamp: 'out', nature: 'out', garden: 'out', walk: 'move', train: 'move', yoga: 'move',
+  control: 'mind', todo: 'mind', reframe: 'mind', batch: 'mind', shutdown: 'mind', talk: 'people', pet: 'people', laugh: 'people', music: 'people',
+  eat: 'food', water: 'food', choc: 'food', tea: 'food', dim: 'sleep', nap: 'sleep', shower: 'sleep' };
+// Tags Ebb derives itself: a tense stretch in the forecast, and a long demanding day.
+const SOFT_MODS = { preHot: { walk: 12, nature: 10, sigh: 10, control: 12, todo: 10, batch: 8 }, loaded: { shutdown: 20, nature: 12, walk: 8, pmr: 8, yoga: 8, dim: 5, train: -15 } };
 
 /* ---------- ranking ---------- */
 function rank(ctx) {
   const on = (t) => (ctx.tags.get(t) || 0) >= 1;
-  const out = [];
+  const out = [], why = ctx.why = {};
+  const gap = ctx.flags.next ? (ctx.flags.next.s - ctx.tn) * 60 : Infinity;
   for (const a of ACTIONS) {
     const st = S.actions[a.id];
     if (st && st.x) continue;                                                              // you said never
@@ -1370,10 +1549,28 @@ function rank(ctx) {
     if (a.id === 'train' && ctx.ph.toBed < 2.5) continue;
     if (a.id === 'choc' && ctx.flags.preEvent > 90 && ctx.flags.preEvent <= 150) score += 40;      // the two-hour mark before an event
     if (a.id === 'choc' && ctx.flags.preEvent < 60) continue;
-    score += personal(a.id, ctx.ph.key);
+    for (const [tag, mm] of Object.entries(SOFT_MODS)) score += (mm[a.id] || 0) * (ctx.tags.get(tag) || 0);
+    if (ctx.flags.calm && a.mods && a.mods.wired >= 20) score -= a.mods.wired * ctx.flags.calm;      // you said you are calm: acute relief can wait
+    const need = needMin(a);
+    if (gap < 90 && need > 2 && need > gap - 2) continue;                                                   // it has to fit before the next thing in your plan
+    score += personal(a.id, ctx.ph.key, ctx.bucket);
     if (score >= 25) out.push({ a, score });
+    // one plain reason, shown on the card, when the choice is personal
+    const fx = effect(a.id, ctx.bucket || 'lo'), st2 = S.actions[a.id];
+    if (fx.known && fx.n >= 2 && fx.m >= 0.25 && st2 && st2.dn >= 1) why[a.id] = `Works for you: your stress drops about ${Math.max(0.1, Math.round(st2.dl / st2.dn * 10) / 10)} after this (${st2.dn} rating${st2.dn === 1 ? '' : 's'}).`;
+    else if (ctx.flags.forecast && SOFT_MODS.preHot[a.id]) why[a.id] = `Around ${fmt(Math.round(ctx.flags.forecast.at))} usually runs tense for you. This takes the edge off first.`;
+    else if (ctx.tags.get('loaded') && SOFT_MODS.loaded[a.id] > 0) why[a.id] = `${Math.round(ctx.flags.load * 2) / 2} demanding hours so far today. Time to recover.`;
+    else if (gap <= 20 && need <= gap - 2) why[a.id] = `Fits the ${Math.round(gap)} minutes before ${actLabel(ctx.flags.next).toLowerCase()}.`;
   }
   out.sort((x, y) => y.score - x.score);
+  // variety: each further pick from a family already on the list counts for less
+  const picked = [];
+  while (out.length) {
+    let bi = 0, bv = -Infinity;
+    out.forEach((o, i) => { const v = o.score - 10 * picked.filter((q) => FAMILY[q.a.id] && FAMILY[q.a.id] === FAMILY[o.a.id]).length; if (v > bv) { bv = v; bi = i; } });
+    picked.push(out.splice(bi, 1)[0]);
+  }
+  out.push(...picked);
   const n = ctx.ph.night ? 4 : 5;
   const top = out.slice(0, n - 1), rest = out.slice(n - 1);
   const extra = top.some((o) => o.a.kind === 'unusual') ? rest[0] : (rest.find((o) => o.a.kind === 'unusual') || rest[0]);
@@ -1486,8 +1683,8 @@ function context() {
 let hasRhythm = false, wakeOpen = false;
 function drawCurve(ctx) {
   const t = ctx.t, box = $('#curve');
-  const W = Math.max(260, box.clientWidth || 540), H = 142;
-  const L = 2, R = 2, T = 28, iw = W - L - R, ih = 56, base = T + ih;
+  const W = Math.max(260, box.clientWidth || 540);
+  const L = 2, R = 2, T = 26, iw = W - L - R, ih = 60, base = T + ih;
   const wake = wakeH(), bed = bedH(), start = wake - 2;
   const x = (clock) => L + mod(clock - start, 24) / 24 * iw;
   const xr = (h) => L + h / 24 * iw;
@@ -1506,15 +1703,28 @@ function drawCurve(ctx) {
   const D = mod(bed - wake, 24) || 15;
   const xw = xr(2), xb = xr(2 + D), xn = x(t), yn = y(levelAt(t - wake) + (acts.length ? planBump(ctx.tn) : 0));
   const anchor = xn < 60 ? 'start' : (xn > W - 60 ? 'end' : 'middle');
-  const bars = acts.map((a) => { const x0 = x(a.s); let x1 = x(a.e); if (x1 <= x0) x1 = L + iw; return `<rect class="c-act ${ACT[a.type].load}" x="${x0.toFixed(1)}" y="${base + 6}" width="${Math.max(3, x1 - x0).toFixed(1)}" height="6" rx="3"/>`; }).join('');
-  const marks = ctx.record ? S.day.stress.map((e) => { const dt = new Date(e.t), cx = x(dt.getHours() + dt.getMinutes() / 60).toFixed(1); return `<g class="c-s"><circle cx="${cx}" cy="${base + 26}" r="7.5"/><text x="${cx}" y="${base + 29.5}">${e.v}</text></g>`; }).join('') : '';
-  // your own rhythm: average stress rating per hour of the day, 1 at the baseline and 5 at the top
-  const hrs = Object.entries(S.stressBy.hour).filter(([, e]) => e.n >= 2).map(([h, e]) => [x(+h + 0.5), base - (e.sum / e.n - 1) / 4 * ih]).sort((a, b) => a[0] - b[0]);
+  const bars = acts.map((a) => { const x0 = x(a.s); let x1 = x(a.e); if (x1 <= x0) x1 = L + iw; return `<rect class="c-act ${ACT[a.type].load}" x="${x0.toFixed(1)}" y="${base + 8}" width="${Math.max(3, x1 - x0).toFixed(1)}" height="6" rx="3"/>`; }).join('');
+  // rows under the axis exist only when there is something to put in them, so an empty day stays compact
+  const nMarks = ctx.record ? S.day.stress.length : 0, rowB = acts.length ? 14 : 0, my = base + rowB + 16, labY = base + 16 + rowB + (nMarks ? 22 : 0), H = labY + 6;
+  const marks = ctx.record ? S.day.stress.map((e) => { const dt = new Date(e.t), cx = x(dt.getHours() + dt.getMinutes() / 60).toFixed(1); return `<g class="c-s l${e.v}"><circle cx="${cx}" cy="${my}" r="7.5"/><text x="${cx}" y="${my + 3.5}">${e.v}</text></g>`; }).join('') : '';
+  // your own rhythm, 1 at the baseline and 5 at the top: the forecast for today once it exists, before that your average per hour
+  const fm = ctx.record ? model() : null;
+  let hrs;
+  if (fm) {
+    const wdT = weekdayOf(S.day.key), tg = todayRec().tags, Dh = mod(bed - wake, 24) || 15;
+    hrs = [];
+    // only what is still ahead, lightly smoothed: the past is in the Tracker, and one more full line here would crowd the picture
+    const raw = [];
+    for (let k = Math.max(0, Math.ceil(mod(t - wake, 24) * 2)); k <= Dh * 2; k++) raw.push([k, fm.predict(featAt(normH(wake + k / 2), wdT, acts, tg))]);
+    if (mod(t - wake, 24) < Dh) raw.forEach(([k, v], i) => { const a = raw[i - 1] ? raw[i - 1][1] : v, b = raw[i + 1] ? raw[i + 1][1] : v; hrs.push([xr(2 + k / 2), base - ((a + 2 * v + b) / 4 - 1) / 4 * ih]); });
+  } else hrs = Object.entries(S.stressBy.hour).filter(([, e]) => e.n >= 2).map(([h, e]) => [x(+h + 0.5), base - (e.sum / e.n - 1) / 4 * ih]).sort((a, b) => a[0] - b[0]);
   hasRhythm = hrs.length >= 3;
   const rhythm = hasRhythm ? `<path class="c-you" d="${hrs.map((pt, i) => (i ? 'L' : 'M') + pt[0].toFixed(1) + ' ' + pt[1].toFixed(1)).join('')}"/>` +
-    hrs.map((pt) => `<circle class="c-you-dot" cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="2.2"/>`).join('') : '';
+    (fm ? '' : hrs.map((pt) => `<circle class="c-you-dot" cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="2.2"/>`).join('')) : '';
+  box.style.height = H + 'px';
   box.innerHTML =
     `<svg viewBox="0 0 ${W} ${H}" class="${firstCurve ? 'intro' : ''}" aria-hidden="true">` +
+    `<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="cg0"/><stop offset="1" class="cg1"/></linearGradient></defs>` +
     `<rect class="c-sleep" x="${L}" y="${T - 6}" width="${(xw - L).toFixed(1)}" height="${ih + 6}"/>` +
     `<rect class="c-sleep" x="${xb.toFixed(1)}" y="${T - 6}" width="${(L + iw - xb).toFixed(1)}" height="${ih + 6}"/>` +
     `<path class="c-area" d="${d}L${(L + iw).toFixed(1)} ${base}L${L} ${base}Z"/>` +
@@ -1522,8 +1732,8 @@ function drawCurve(ctx) {
     `<path class="c-line" pathLength="1" d="${d}"/>` + (dp ? `<path class="c-plan" d="${dp}"/>` : '') + rhythm + bars + marks +
     `<line class="c-tick" x1="${xw.toFixed(1)}" y1="${base}" x2="${xw.toFixed(1)}" y2="${base + 4}"/>` +
     `<line class="c-tick" x1="${xb.toFixed(1)}" y1="${base}" x2="${xb.toFixed(1)}" y2="${base + 4}"/>` +
-    `<text class="c-label" x="${xw.toFixed(1)}" y="${H - 4}" text-anchor="middle">${fmt(wake)} wake</text>` +
-    `<text class="c-label" x="${xb.toFixed(1)}" y="${H - 4}" text-anchor="${xb > W - 50 ? 'end' : 'middle'}">${fmt(bed)} bed</text>` +
+    `<text class="c-label" x="${xw.toFixed(1)}" y="${labY}" text-anchor="middle">${fmt(wake)} wake</text>` +
+    `<text class="c-label" x="${xb.toFixed(1)}" y="${labY}" text-anchor="${xb > W - 50 ? 'end' : 'middle'}">${fmt(bed)} bed</text>` +
     `<g class="c-now"><line class="c-now-line" x1="${xn.toFixed(1)}" y1="${(yn + 7).toFixed(1)}" x2="${xn.toFixed(1)}" y2="${base}"/>` +
     `<circle class="c-now-halo" cx="${xn.toFixed(1)}" cy="${yn.toFixed(1)}" r="7"/>` +
     `<circle class="c-now-dot" cx="${xn.toFixed(1)}" cy="${yn.toFixed(1)}" r="4.5"/>` +
@@ -1538,7 +1748,9 @@ function whyHtml(a, ctx) {
   if (s && (s.d || s.r)) {
     const bits = [];
     if (s.d) bits.push(`done ${s.d} time${s.d === 1 ? '' : 's'}`);
-    if (s.r) bits.push(`helped ${Math.round(s.h * 10) / 10} of ${s.r} rated`);
+    const fx = effect(a.id, ctx.bucket || 'lo');
+    if (fx.known && fx.n >= 1.5) bits.push(Math.abs(fx.m) < 0.15 ? 'about as calming as your average' : `lowers your stress about ${Math.abs(Math.round(fx.m * 10) / 10)} ${fx.m > 0 ? 'more' : 'less'} than your average`);
+    else if (s.r) bits.push(`helped ${Math.round(s.h * 10) / 10} of ${s.r} rated`);
     you = `<p><b>For you:</b> ${esc(bits.join(', '))}.</p>`;
   }
   return `<details class="why"><summary>Why this works</summary><div class="why-body"><p>${esc(a.why)}</p>` +
@@ -1572,7 +1784,7 @@ function renderList(ctx) {
       ? info('You are in it', ['Nothing to fix. Use the energy.', 'When there is a pause, let one long breath out.', `Keep the hour after ${fmt(busy.e)} light.`],
         'Cortisol keeps climbing during a judged performance and peaks about 20 minutes after it ends, so the come-down takes time.', ['tsst', 'dk'])
       : first
-        ? `<article class="card"><p class="eyebrow">Do this now · ${esc(first.mins)}</p><h3>${esc(titleOf(first, ctx))}</h3>` +
+        ? `<article class="card"><p class="eyebrow"><span>Do this now</span><span class="dur">${esc(first.mins)}</span></p><h3>${esc(titleOf(first, ctx))}</h3>` + (ctx.why[first.id] ? `<p class="reason">${esc(ctx.why[first.id])}</p>` : '') +
           stepsHtml(first, ctx) + pacerHtml(first, ctx) + actBtns(first, ctx) + whyHtml(first, ctx) + `</article>`
         : `<article class="card"><h3>That is everything for now.</h3><p>Nothing more is needed. Come back whenever you like.</p></article>`;
   const rest = busy ? items.slice(0, 3) : items.slice(1);
@@ -1599,7 +1811,7 @@ function renderRate(ctx) {
   if (!pendingRate || !ctx.record || Date.now() - pendingRate.at > 20 * 60e3) { box.innerHTML = ''; pendingRate = null; return; }
   const a = BY_ID[pendingRate.id];
   box.innerHTML = `<div class="rate" role="group" aria-label="Stress level after what you just did"><span>Logged “${esc(plainTitle(a))}”. How stressed are you now?</span>` +
-    `<div class="row">${[1, 2, 3, 4, 5].map((v) => `<button type="button" class="lvl sm" data-after="${v}" aria-label="${v}: ${LEVELS[v - 1]}">${v}</button>`).join('')}` +
+    `<div class="row">${[1, 2, 3, 4, 5].map((v) => `<button type="button" class="lvl sm l${v}" data-after="${v}" aria-label="${v}: ${LEVELS[v - 1]}">${v}</button>`).join('')}` +
     `<button type="button" class="btn-text" data-after="skip">Skip</button></div></div>`;
 }
 
@@ -1628,7 +1840,7 @@ function renderScale(ctx) {
   $('#stress-h').textContent = ended && !ratedSince ? `${actLabel(ended)} is done. How stressed are you now?` : 'How stressed are you right now?';
   const last = S.day.stress[S.day.stress.length - 1];
   const recent = ctx.record && last && ctx.nowMs - last.t < 90 * 60e3 ? last : null;
-  $('#scale').innerHTML = LEVELS.map((w, i) => `<button type="button" class="lvl" data-stress="${i + 1}" aria-pressed="${!!recent && recent.v === i + 1}" aria-label="${i + 1}: ${w}">${i + 1}</button>`).join('');
+  $('#scale').innerHTML = LEVELS.map((w, i) => `<button type="button" class="lvl l${i + 1}" data-stress="${i + 1}" aria-pressed="${!!recent && recent.v === i + 1}" aria-label="${i + 1}: ${w}">${i + 1}</button>`).join('');
   const dt = recent ? new Date(recent.t) : null;
   $('#scale-note').innerHTML = !ctx.record ? 'Go back to now to log how you feel.'
     : recent ? `Logged ${recent.v}, ${LEVELS[recent.v - 1]}, at ${fmt(dt.getHours() + dt.getMinutes() / 60)}.` + (Date.now() - recent.t < 3 * 60e3 ? ' <button type="button" class="btn-text" id="stress-undo">Undo</button>' : '')
@@ -1642,9 +1854,40 @@ function go(v, quiet) {
   document.querySelectorAll('.tab').forEach((b) => { if (b.dataset.go === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (!quiet) { window.scrollTo(0, 0); try { if (location.hash.slice(1) !== view) location.hash = view; } catch (e) { /* optional */ } }
   if (view === 'now') drawCurve(context());        // a hidden view has no width, so draw once it shows
+  if (view === 'track') renderTracker(context());
 }
 const recordOf2 = (h) => ({ acts: h.acts || [], stress: h.stress || [], done: h.done || [], tags: h.tags || [], wake: typeof h.wake === 'number' ? h.wake : null });      // older entries only have activities
 const keyDate = (k) => { const m = /^(\d+)-(\d+)-(\d+)$/.exec(k || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(); };
+// One day as a picture: your ratings from 1 to 5 across the day, with what you were doing underneath.
+function dayChart(r, isToday) {
+  const box = $('#daychart');
+  const pts = (r.stress || []).map((e) => [normH(e.h), e.v]).sort((a, b) => a[0] - b[0]), acts = (r.acts || []).filter((a) => ACT[a.type]);
+  if (!pts.length && !acts.length) { box.innerHTML = ''; box.hidden = true; return; }
+  box.hidden = false;
+  const W = Math.max(280, box.clientWidth || 340), L = 14, R = 10, T = 12, ih = 80, base = T + ih, rowA = acts.length ? 24 : 0, H = base + rowA + 22;
+  const wake = normH(typeof r.wake === 'number' ? r.wake : (isToday ? wakeH() : setWake()));
+  const all = pts.map((q) => q[0]).concat(acts.flatMap((a) => [a.s, a.e]), [wake, wake + 13]);
+  const h0 = Math.floor(Math.min(...all) - 0.5), h1 = Math.ceil(Math.max(...all) + 0.5);
+  const x = (h) => L + (h - h0) / (h1 - h0) * (W - L - R), y = (v) => base - (v - 1) / 4 * ih;
+  let g = '';
+  for (let v = 1; v <= 5; v++) g += `<line class="dc-grid${v === 1 ? '' : ' mid'}" x1="${L}" y1="${y(v)}" x2="${W - R}" y2="${y(v)}"/>` + (v % 2 ? `<text class="dc-t" x="0" y="${y(v) + 3.5}">${v}</text>` : '');
+  const step = h1 - h0 > 14 ? 3 : 2;
+  for (let h = Math.ceil(h0 / step) * step; h <= h1; h += step) g += `<text class="dc-t" x="${x(h).toFixed(1)}" y="${H - 3}" text-anchor="${x(h) > W - 24 ? 'end' : x(h) < 24 ? 'start' : 'middle'}">${pad(mod(h, 24))}:00</text>`;
+  const m = isToday ? model() : null;
+  if (m) {
+    const wd = weekdayOf(S.day.key), tg = todayRec().tags; let d = '';
+    for (let h = Math.max(h0, wake); h <= Math.min(h1, wake + (mod(bedH() - wakeH(), 24) || 15)); h += 0.5) d += (d ? 'L' : 'M') + x(h).toFixed(1) + ' ' + y(m.predict(featAt(h, wd, S.day.acts, tg))).toFixed(1);
+    g += `<path class="c-you" d="${d}"/>`;
+  }
+  for (const a of acts) {
+    const x0 = x(a.s), w = Math.max(4, x(a.e) - x0), ld = ACT[a.type].load, label = actLabel(a);
+    g += `<rect class="c-act ${ld}" x="${x0.toFixed(1)}" y="${base + 9}" width="${w.toFixed(1)}" height="15" rx="4"/>`;
+    if (w >= 34) g += `<text class="dc-act-t ${ld}" x="${(x0 + 5).toFixed(1)}" y="${base + 20}">${esc(label.length * 5.6 > w - 8 ? label.slice(0, Math.max(1, Math.floor((w - 12) / 5.6))) : label)}</text>`;
+  }
+  if (pts.length > 1) g += `<path class="dc-line" d="${pts.map((q, i) => (i ? 'L' : 'M') + x(q[0]).toFixed(1) + ' ' + y(q[1]).toFixed(1)).join('')}"/>`;
+  for (const q of pts) g += `<g class="dc-dot l${q[1]}"><circle cx="${x(q[0]).toFixed(1)}" cy="${y(q[1]).toFixed(1)}" r="8.5"/><text x="${x(q[0]).toFixed(1)}" y="${(y(q[1]) + 3.7).toFixed(1)}">${q[1]}</text></g>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>`;
+}
 function renderTracker(ctx) {
   const todayK = S.day.key, recs = {};
   for (const h of S.hist) recs[h.k] = h;
@@ -1658,7 +1901,7 @@ function renderTracker(ctx) {
   $('#week').innerHTML = cols.map(([k, dt]) => {
     const st = avgOf(recs[k]);
     return `<button type="button" class="wk" data-day="${k}" aria-pressed="${k === trackKey}" aria-label="${dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}${st ? ', average stress ' + st : (recs[k] && hasContent(recordOf2(recs[k])) ? ', entries but no stress ratings' : ', nothing logged')}">` +
-      `<span class="v">${st || ''}</span><span class="bar"><i ${st ? `style="height:${Math.round(st / 5 * 100)}%"` : (recs[k] && hasContent(recordOf2(recs[k])) ? 'class="some"' : 'class="none"')}></i></span>` +
+      `<span class="v">${st || ''}</span><span class="bar"><i ${st ? `class="l${Math.round(st)}" style="height:${Math.round(st / 5 * 100)}%"` : (recs[k] && hasContent(recordOf2(recs[k])) ? 'class="some"' : 'class="none"')}></i></span>` +
       `<span class="d">${k === todayK ? 'Today' : DAYS[dt.getDay()].slice(0, 3)}</span></button>`;
   }).join('');
   const r = recs[trackKey] || { acts: [], stress: [], done: [], tags: [], wake: null }, isToday = trackKey === todayK;
@@ -1671,7 +1914,12 @@ function renderTracker(ctx) {
   ev.sort((a, b) => a[0] - b[0]);
   const st = avgOf(r), nS = (r.stress || []).length, nA = (r.acts || []).length, nD = (r.done || []).filter((d) => BY_ID[d.id]).length;
   $('#tl-h').textContent = isToday && !trackShift ? 'Today' : keyDate(trackKey).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  $('#tl-sum').textContent = ev.length ? [st ? `Average stress ${st} from ${nS} rating${nS === 1 ? '' : 's'}` : 'No stress ratings', nA ? `${nA} activit${nA === 1 ? 'y' : 'ies'}` : '', nD ? `${nD} suggestion${nD === 1 ? '' : 's'} done` : ''].filter(Boolean).join(' · ') : '';
+  dayChart(r, isToday && !trackShift);
+  const busy = dayLoad(r.acts || [], 48, true);
+  $('#tiles').innerHTML = ev.length ? [[st ? String(st) : 'none', st ? `average stress: ${LEVELS[Math.round(st) - 1]}` : 'stress ratings', st ? 'l' + Math.round(st) : ''], [String(Math.round(busy * 2) / 2), 'demanding hours', ''], [String(nD), nD === 1 ? 'suggestion done' : 'suggestions done', '']]
+    .map(([v, l, c]) => `<div class="tile ${c}"><b>${v}</b><span>${l}</span></div>`).join('') : '';
+  $('#tl-sum').textContent = '';
+  const nS0 = nS + nA;        // counts stay available for the list below
   $('#tl').innerHTML = ev.length ? ev.map(([h, text]) => `<li><span class="tm">${fmt(h)}</span><span>${esc(text)}</span></li>`).join('')
     : `<li><span class="tm"></span><span>${isToday ? 'Nothing logged yet. Tap a stress number on Now, or use + Add.' : 'Nothing logged.'}</span></li>`;
 }
@@ -1724,7 +1972,7 @@ function renderChips(ctx) {
 
 function renderNotes(ctx, changed) {
   const box = $('#notes');
-  const guessed = [...ctx.tags].filter(([, w]) => w < 1).map(([t]) => TAG_LABEL[t]);
+  const guessed = [...ctx.tags].filter(([t, w]) => w < 1 && TAG_LABEL[t] && !(ctx.soft && ctx.soft.has(t))).map(([t]) => TAG_LABEL[t]);
   const counted = ctx.record ? Object.entries(S.day.tags).filter(([t]) => (ctx.tags.get(t) || 0) >= 1)
     .map(([t, ts]) => `${TAG_LABEL[t]} (${fmt(new Date(ts).getHours() + new Date(ts).getMinutes() / 60)})`) : [];
   let html = '';
@@ -1740,8 +1988,23 @@ function renderNotes(ctx, changed) {
 function renderLearned() {
   const rows = [];
   const acts = Object.entries(S.actions).filter(([id]) => BY_ID[id]);
-  const worked = acts.filter(([, s]) => s.r >= 2 && s.h / s.r >= 0.6).sort((a, b) => b[1].h - a[1].h).slice(0, 4);
-  const not = acts.filter(([, s]) => s.r >= 2 && s.h / s.r < 0.35).slice(0, 3);
+  const m = model();
+  if (m) {
+    rows.push(`<li><span>Your stress forecast is trained on ${m.n} ratings from ${m.days} day${m.days === 1 ? '' : 's'} and so far misses by about ${Math.round(m.err * 10) / 10} of a point on average. It runs on this device only.</span></li>`);
+    for (const dv of drivers(m)) rows.push(`<li><span>${dv.d > 0 ? 'Higher' : 'Lower'} by about <b>${Math.abs(Math.round(dv.d * 10) / 10)}</b> ${FEAT_WORD[dv.f]} (${dv.n} ratings).</span></li>`);
+    if (drivers(m).length) rows.push('<li><span class="meta">These are patterns in your own ratings, not proof of cause.</span></li>');
+  } else {
+    const have = S.hist.reduce((a, h) => a + (h.stress || []).length, 0) + S.day.stress.length;
+    if (have) rows.push(`<li><span>${have} of the 8 stress ratings Ebb needs before it starts forecasting your day.</span></li>`);
+  }
+  const measured = acts.map(([id]) => [id, effect(id, 'lo'), effect(id, 'hi')]).filter(([, lo]) => lo.known && lo.n >= 2);
+  for (const [id, lo, hi] of measured.sort((a, b) => Math.max(b[1].m, b[2].m) - Math.max(a[1].m, a[2].m)).slice(0, 4)) {
+    const best = hi.m > lo.m + 0.2 ? [hi.m, ' when you are tense'] : [lo.m, ''];
+    if (Math.abs(best[0]) >= 0.15) rows.push(`<li><span>${best[0] > 0 ? 'Works for you' : 'Does little for you'}: <b>${esc(plainTitle(BY_ID[id]))}</b> lowers your stress about ${Math.abs(Math.round(best[0] * 10) / 10)} ${best[0] > 0 ? 'more' : 'less'} than your average${best[1]}.</span></li>`);
+  }
+  const isMeasured = (id) => measured.some(([x]) => x === id);
+  const worked = acts.filter(([id, s]) => !isMeasured(id) && s.r >= 2 && s.h / s.r >= 0.6).sort((a, b) => b[1].h - a[1].h).slice(0, 4);
+  const not = acts.filter(([id, s]) => !isMeasured(id) && s.r >= 2 && s.h / s.r < 0.35).slice(0, 3);
   const often = acts.filter(([, s]) => (s.d || 0) >= 3).sort((a, b) => b[1].d - a[1].d).slice(0, 3);
   const hidden = acts.filter(([, s]) => s.x);
   for (const [id, s] of worked) rows.push(`<li><span>Works for you: <b>${esc(plainTitle(BY_ID[id]))}</b> (helped ${Math.round(s.h * 10) / 10} of ${s.r})</span></li>`);
@@ -1795,10 +2058,11 @@ function render(force, changed) {
   $('#phase-title').textContent = PHASE[ph.key][0];
   $('#phase-body').textContent = PHASE[ph.key][1];
   drawCurve(ctx);
-  $('#curve-cap').textContent = `Cortisol now: about ${Math.max(5, Math.round(levelAt(ph.h) / 5) * 5)}% of the morning peak.`;
+  $('#curve-cap').textContent = `Cortisol now: about ${Math.max(5, Math.round(levelAt(ph.h) / 5) * 5)}% of the morning peak.` + (hasRhythm ? (ctx.record && model() ? ' Dotted: your stress forecast for the rest of today.' : ' Dotted: your usual stress by hour.') : '');
   const fl = ctx.flags, mins = fl.next ? Math.round((fl.next.s - ctx.tn) * 60) : 0;
   $('#plan-line').textContent = [fl.cur ? `Now: ${actLabel(fl.cur)} until ${fmt(fl.cur.e)}.` : '',
-    fl.next ? `Next: ${actLabel(fl.next)} at ${fmt(fl.next.s)}${mins <= 180 ? ` (in ${mins >= 60 ? Math.floor(mins / 60) + ' h ' : ''}${mins % 60} min)` : ''}.` : ''].filter(Boolean).join(' ');
+    fl.next ? `Next: ${actLabel(fl.next)} at ${fmt(fl.next.s)}${mins <= 180 ? ` (in ${mins >= 60 ? Math.floor(mins / 60) + ' h ' : ''}${mins % 60} min)` : ''}.` : '',
+    fl.forecast ? `Forecast: tense around ${fmt(Math.round(fl.forecast.at))}.` : ''].filter(Boolean).join(' ');
 
   // Rebuild the lists only when something that changes them has changed, so nothing jumps while you read.
   const s = ctx.sun;
@@ -1935,7 +2199,7 @@ function markDone(id) {
   if (id === 'eat') delete S.day.tags.hungry;
   if (id === 'water') delete S.day.tags.dry;
   const prev = S.day.stress[S.day.stress.length - 1];
-  touchDay(); pendingRate = { id, at: Date.now(), before: prev && Date.now() - prev.t < 90 * 60e3 ? prev.v : null };
+  touchDay(); pendingRate = { id, at: Date.now(), before: prev && Date.now() - prev.t < 90 * 60e3 ? prev.v : null, guess: ctx.flags.expect || null };
   save(); render(true);
   if (view !== 'now') go('now'); else $('#list').scrollIntoView({ block: 'start', behavior: 'auto' });
 }
@@ -1967,7 +2231,11 @@ document.addEventListener('click', async (e) => {
           const delta = before - v;
           s.dl = (s.dl || 0) + delta; s.dn = (s.dn || 0) + 1;
           s.h = (s.h || 0) + (delta >= 1 ? 1 : delta === 0 ? (v <= 2 ? 0.75 : 0.35) : 0); s.r = (s.r || 0) + 1;
-        } else { s.h = (s.h || 0) + (v <= 2 ? 0.75 : v === 3 ? 0.5 : 0.25) * 0.5; s.r = (s.r || 0) + 0.5; }
+          learnFrom(pendingRate.id, before, v, 1);
+        } else {
+          s.h = (s.h || 0) + (v <= 2 ? 0.75 : v === 3 ? 0.5 : 0.25) * 0.5; s.r = (s.r || 0) + 0.5;
+          if (pendingRate.guess) learnFrom(pendingRate.id, pendingRate.guess, v, 0.5);       // no rating before it: use the forecast for that moment, at half weight
+        }
       }
       logStress(v); save();
     }
@@ -2157,7 +2425,7 @@ if ('ResizeObserver' in window) {
 // Opened as its own page (for example on GitHub Pages), Ebb can install to the home screen and open offline.
 try { if (window.top === window.self && 'serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* optional */ }
 
-window.__ebb = { rank, skips, notes, food, phaseAt, sun, levelAt, ACTIONS, personal, parseActs, typical, usualToday, addAct, logStress, usualWake, wakeH, go, recordOf, get S() { return S; }, set S(v) { S = normalize(v); }, activeTags, nudgeList, context, render };
+window.__ebb = { rank, skips, notes, food, phaseAt, sun, levelAt, ACTIONS, personal, parseActs, typical, usualToday, addAct, logStress, usualWake, wakeH, go, recordOf, get S() { return S; }, set S(v) { S = normalize(v); MODEL = undefined; }, model, featAt, effect, learnFrom, dayLoad, activeTags, nudgeList, context, render };
 })();
 </script>
 </body>

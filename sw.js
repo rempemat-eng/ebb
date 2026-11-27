@@ -1,6 +1,6 @@
 /* Ebb service worker: keeps the app on the device so it opens without a
    connection after the first visit. */
-var SHELL = 'ebb-shell-v7';
+var SHELL = 'ebb-shell-v8';
 var SHELL_FILES = ['./', 'index.html', 'manifest.webmanifest', 'nudges.ics', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
