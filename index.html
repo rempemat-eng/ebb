@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ebb Destress Companion</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#E8EDE9">
-<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ebb">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#E8EDE9">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications", "menu-bar"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1739,8 +1740,8 @@ if ('ResizeObserver' in window) {
 })();
 
 // Exposed for testing the logic outside the page.
-// Outside Claude (for example on GitHub Pages) the page can install to the home screen and open offline.
-try { if (!window.claude && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* optional */ }
+// Opened as its own page (for example on GitHub Pages), Ebb can install to the home screen and open offline.
+try { if (window.top === window.self && 'serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* optional */ }
 
 window.__ebb = { rank, skips, notes, food, phaseAt, sun, levelAt, ACTIONS, personal, parseActs, typical, usualToday, addAct, logStress, get S() { return S; }, set S(v) { S = normalize(v); }, activeTags, nudgeList, context, render };
 })();

@@ -1,25 +1,29 @@
 # Ebb
 
-A destress companion that follows the typical cortisol day. One page, no build step, no server.
+A destress companion that follows the typical cortisol day. It runs entirely in the browser: everything you log stays on the device and is never uploaded.
 
-- Ordered suggestions for the current time of day, each with numbered steps and the study behind it
-- Day planner: add activities ("workout 10-12", "interview 3pm"); Ebb prepares you before and helps you recover after
-- One-tap stress rating, used to learn what calms you
-- Learns your usual weekdays and offers them as one-tap entries
-- Copy and restore your data to move it between devices
-- `nudges.ics` adds three daily calendar alerts (13:45, 15:00, 20:00), since the page cannot notify
+- Opens on one clear instruction for the current time of day, with numbered steps. The research behind each step is one tap away.
+- Day planner: add activities by typing ("workout 10-12", "dentist 4pm") or tapping. Ebb prepares you before and helps you come down after.
+- One-tap stress rating, used to learn what calms you and when your days run hot.
+- Learns your usual weekdays and offers them as one-tap entries.
+- Works offline after the first visit and can be added to a phone's home screen.
 
-## Put it on your phone
+## Install on an iPhone
 
-1. Create a public repository called `ebb` and upload every file in this folder to its root.
-2. In the repository: Settings, Pages, Source "Deploy from a branch", branch `main`, folder `/ (root)`, Save.
-3. After a minute, open `https://<your-username>.github.io/ebb/` in Safari on the iPhone.
-4. Share, then "Add to Home Screen". It opens full screen and works offline.
+1. Open https://rempemat-eng.github.io/ebb/ in Safari.
+2. Tap Share, then "Add to Home Screen".
+3. Open Ebb from the home screen.
+
+## Run locally
+
+```
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000.
 
 ## Good to know
 
-- Everything you log stays on the device, in the browser's local storage. Nothing is sent anywhere, and the repository holds no personal data.
-- Because of that, the phone version does not share its history with the copy inside Claude.
-- This version cannot send notifications: an iPhone web app needs a push server for that. The calendar file under "Nudges" is the substitute.
-- It is general information drawn from studies of healthy adults, not medical advice.
-- When you upload a new `index.html`, also change `VERSION` in `sw.js` so phones pick it up cleanly.
+- The page cannot send notifications: an iPhone web app needs a push server for that. `nudges.ics` adds three daily calendar alerts (13:45, 15:00, 20:00) as a substitute; the button is under "Nudges" in the app.
+- "Copy my data" and "Restore from a copy", under "What Ebb has learned about you", move your history between devices.
+- General information drawn from studies of healthy adults. It is not medical advice. Sources are listed in the app under "The research behind this".
