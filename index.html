@@ -64,7 +64,7 @@ body.ready { transition: background-color 1.2s ease, color 1.2s ease; }
 .col {
   max-width: 34rem;
   margin: 0 auto;
-  padding: 1.25rem 1.25rem calc(4rem + env(safe-area-inset-bottom, 0px));
+  padding: 1.25rem 1.25rem calc(6.5rem + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 2rem;
@@ -253,6 +253,44 @@ input[type="text"], input[type="time"] {
 .wake-ask .btn-text { padding: 0.3rem 0; font-size: 0.9375rem; }
 .wake-ask .x { width: 2rem; height: 2rem; font-size: 1.15rem; }
 
+/* Three views, one tab bar */
+.view { display: flex; flex-direction: column; gap: 2rem; }
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: center; background: var(--bg); border-top: 1px solid var(--line); padding: 0.4rem 1rem calc(0.4rem + env(safe-area-inset-bottom, 0px)); }
+.tabs-in { width: 100%; max-width: 34rem; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; }
+.tab { min-height: 3rem; border: 0; background: none; color: var(--muted); font-weight: 400; font-size: 0.9688rem; border-radius: 0.8rem; }
+.tab.plus { color: var(--accent); font-weight: 500; }
+.tab[aria-current="page"] { color: var(--ink); font-weight: 500; background: var(--surface); }
+#act-msg { font-size: 0.9375rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline; margin-top: 0.7rem; }
+#examples { margin-top: 0.5rem; gap: 0.2rem 1rem; }
+#examples .btn-text { text-decoration: none; color: var(--muted); padding: 0.25rem 0; }
+#view-add .type-in { margin-top: 0.9rem; }
+#view-add .chips, #view-add .act-form { margin-top: 0.8rem; }
+#view-add .more { margin-top: 0.8rem; }
+#view-add #chips { display: flex; flex-direction: column; gap: 0.9rem; padding-top: 0.4rem; }
+#view-add .chip-group { margin-top: 0; }
+#today-sec .acts { margin-top: 0.8rem; }
+#usual:empty { display: none; }
+#usual .add-block { margin-top: 0; }
+
+/* Tracker */
+.week { margin-top: 0.9rem; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3rem; }
+.wk { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.45rem 0 0.5rem; border: 1px solid transparent; border-radius: 0.7rem; background: none; color: var(--ink); min-width: 0; }
+.wk[aria-pressed="true"] { border-color: var(--accent); background: var(--surface); }
+.wk .v { font-size: 0.8125rem; font-variant-numeric: tabular-nums; min-height: 1.2em; }
+.wk .bar { width: 58%; height: 56px; display: flex; align-items: flex-end; }
+.wk .bar i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--accent); min-height: 2px; }
+.wk .bar i.none { background: var(--line); height: 2px; }
+.wk .bar i.some { background: var(--line); height: 8px; }
+#week-nav { margin-top: 0.5rem; gap: 0.2rem 1.2rem; }
+#week-nav:empty { display: none; }
+.wk .d { font-size: 0.75rem; color: var(--muted); }
+.tl { margin-top: 0.8rem; display: flex; flex-direction: column; }
+.tl li { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: 0.6rem; padding: 0.6rem 0; border-top: 1px solid var(--line); font-size: 0.9688rem; font-weight: 400; }
+.tl li:last-child { border-bottom: 1px solid var(--line); }
+.tl .tm { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.875rem; padding-top: 0.08rem; }
+.learned { margin-top: 0.8rem; display: flex; flex-direction: column; gap: 0.55rem; font-size: 0.9375rem; }
+.fold-body h3:first-child { margin-top: 0; }
+
 /* Folded sections */
 .fold { border-top: 1px solid var(--line); }
 .fold:last-of-type { border-bottom: 1px solid var(--line); }
@@ -295,6 +333,7 @@ footer { font-size: 0.8125rem; color: var(--muted); }
 
   <div id="home-hint" class="home-hint" hidden><span>For your data to last, add Ebb to your home screen (Share, then Add to Home Screen) and use it from there. The home-screen app keeps its own data, separate from Safari.</span><button type="button" class="x" id="home-hint-x" aria-label="Dismiss">×</button></div>
 
+  <div id="view-now" class="view">
   <section class="now" aria-labelledby="phase-title">
     <h1 id="phase-title">Your day, by cortisol.</h1>
     <p id="phase-body" class="lede"></p>
@@ -317,51 +356,83 @@ footer { font-size: 0.8125rem; color: var(--muted); }
   <section class="stress" aria-labelledby="stress-h">
     <h2 id="stress-h">How stressed are you right now?</h2>
     <div class="scale" id="scale" role="group" aria-label="Stress level, 1 is calm and 5 is overloaded"></div>
-    <div class="scale-ends" aria-hidden="true"><span>calm</span><span>overloaded</span></div>
     <p class="meta" id="scale-note"></p>
-  </section>
-
-  <section aria-labelledby="plan-h" id="plan">
-    <h2 id="plan-h" class="vh">Your day</h2>
-    <ul id="acts" class="acts"></ul>
-    <ul id="hints" class="plain"></ul>
-    <details class="why" id="hints-why"><summary>Why</summary><div class="why-body"></div></details>
-    <div id="notes" aria-live="polite"></div>
-    <button type="button" class="btn-add" id="add-open" aria-expanded="false" aria-controls="add-panel">+ Add something</button>
-    <div id="add-panel" class="add-panel" hidden>
-      <div class="type-in">
-        <label for="ctx-text" class="vh">Type what is on today or what you have been doing</label>
-        <input id="ctx-text" type="text" autocomplete="off" enterkeyhint="done" placeholder="workout 10-12, two coffees">
-        <button type="button" class="btn-quiet" id="ctx-add">Add</button>
-      </div>
-      <p class="meta" id="act-msg" aria-live="polite"></p>
-      <div id="usual"></div>
-      <div class="add-block">
-        <p>Or tap an activity and set its time</p>
-        <div class="chips" id="act-types"></div>
-      </div>
-      <div id="act-form" class="act-form" hidden>
-        <p id="act-form-title"></p>
-        <div class="fields">
-          <label class="field" for="act-s">From <input id="act-s" type="time" step="300"></label>
-          <label class="field" for="act-e">To <input id="act-e" type="time" step="300"></label>
-        </div>
-        <div class="row"><button type="button" class="btn-quiet" data-when="now">Starting now</button><button type="button" class="btn-quiet" data-when="done">Just finished</button></div>
-        <div class="row" id="act-durs"></div>
-        <div class="row"><button type="button" class="btn" id="act-save">Add</button><button type="button" class="btn-quiet" id="act-cancel">Cancel</button><button type="button" class="btn-text" id="act-remove" hidden>Remove</button></div>
-      </div>
-      <details class="more" id="more-tags">
-        <summary>Coffee, sleep, mood and other things</summary>
-        <div id="chips"></div>
-      </details>
-    </div>
   </section>
 
   <div class="folds">
     <details class="fold" id="alts-fold"><summary id="alts-sum">Other things that help now</summary><div class="fold-body"><div id="alts" class="alts"></div></div></details>
-    <details class="fold"><summary>Eat and drink</summary><div class="fold-body"><ul id="food" class="plain"></ul><details class="why" id="food-why"><summary>Why</summary><div class="why-body"></div></details></div></details>
-    <details class="fold"><summary>Skip for now</summary><div class="fold-body"><ul id="skip" class="plain no"></ul><details class="why" id="skip-why"><summary>Why</summary><div class="why-body"></div></details></div></details>
+    <details class="fold"><summary>Eat, drink and what to skip</summary><div class="fold-body">
+      <h3>Eat and drink</h3>
+      <ul id="food" class="plain"></ul>
+      <details class="why" id="food-why"><summary>Why</summary><div class="why-body"></div></details>
+      <h3>Skip for now</h3>
+      <ul id="skip" class="plain no"></ul>
+      <details class="why" id="skip-why"><summary>Why</summary><div class="why-body"></div></details>
+    </div></details>
   </div>
+  </div>
+
+  <div id="view-add" class="view" hidden>
+  <section aria-labelledby="add-h" id="plan">
+    <h2 id="add-h">Add to your day</h2>
+    <p class="sub">Type it the way you would say it. Several things at once is fine.</p>
+    <div class="type-in">
+      <label for="ctx-text" class="vh">Type what is on today or what you have been doing</label>
+      <input id="ctx-text" type="text" autocomplete="off" enterkeyhint="done" placeholder="10-2 gym, lunch, meeting">
+      <button type="button" class="btn" id="ctx-add">Add</button>
+    </div>
+    <div class="row" id="examples"></div>
+    <p id="act-msg" aria-live="polite"></p>
+    <div id="notes" aria-live="polite"></div>
+  </section>
+
+  <div id="usual"></div>
+
+  <section aria-labelledby="tap-h">
+    <h2 id="tap-h">Or tap one</h2>
+    <div class="chips" id="act-types"></div>
+    <div id="act-form" class="act-form" hidden>
+      <p id="act-form-title"></p>
+      <div class="fields">
+        <label class="field" for="act-s">From <input id="act-s" type="time" step="300"></label>
+        <label class="field" for="act-e">To <input id="act-e" type="time" step="300"></label>
+      </div>
+      <div class="row"><button type="button" class="btn-quiet" data-when="now">Starting now</button><button type="button" class="btn-quiet" data-when="done">Just finished</button></div>
+      <div class="row" id="act-durs"></div>
+      <div class="row"><button type="button" class="btn" id="act-save">Add</button><button type="button" class="btn-quiet" id="act-cancel">Cancel</button><button type="button" class="btn-text" id="act-remove" hidden>Remove</button></div>
+    </div>
+    <details class="more" id="more-tags">
+      <summary>Coffee, sleep, mood and other things</summary>
+      <div id="chips"></div>
+    </details>
+  </section>
+
+  <section aria-labelledby="today-h" id="today-sec">
+    <h2 id="today-h">Planned and logged today</h2>
+    <ul id="acts" class="acts"></ul>
+    <ul id="hints" class="plain"></ul>
+    <details class="why" id="hints-why"><summary>Why</summary><div class="why-body"></div></details>
+  </section>
+  </div>
+
+  <div id="view-track" class="view" hidden>
+  <section aria-labelledby="week-h">
+    <h2 id="week-h">Your week</h2>
+    <p class="sub">Bars show your average stress each day. Tap a day to see it.</p>
+    <div id="week" class="week"></div>
+    <div class="row" id="week-nav"></div>
+  </section>
+
+  <section aria-labelledby="tl-h">
+    <h2 id="tl-h">Today</h2>
+    <p class="sub" id="tl-sum"></p>
+    <ul id="tl" class="tl"></ul>
+  </section>
+
+  <section aria-labelledby="pat-h">
+    <h2 id="pat-h">What Ebb has learned</h2>
+    <ul id="learned" class="learned"></ul>
+  </section>
 
   <div class="folds minor">
     <details class="fold" id="nudge-fold">
@@ -375,9 +446,8 @@ footer { font-size: 0.8125rem; color: var(--muted); }
     </details>
 
     <details class="fold" id="learn-fold">
-      <summary>What Ebb has learned about you</summary>
+      <summary>Your data: backup, restore, erase</summary>
       <div class="fold-body">
-        <ul id="learned" class="learned"></ul>
         <p class="meta" id="sync-status"></p>
         <div class="row"><button type="button" class="btn-text" id="reset">Erase what Ebb has learned</button></div>
         <h3>Move your data between devices</h3>
@@ -415,16 +485,27 @@ footer { font-size: 0.8125rem; color: var(--muted); }
         <p>What pushes cortisol up, according to the research used here: situations you cannot control or in which you are being judged, caffeine, hard physical effort, bright light late in the evening, short sleep the night before, cutting calories or skipping meals, and habitually drinking too little.</p>
         <p>Suggestions are ranked by three things: what fits this point on the curve, what you have logged today, and what has worked for you before. Every suggestion names its study under "Why". Several of the less usual ones rest on a single small trial, and where a step is my own reasoning from a finding it says so. Daylight hours are estimated for London's latitude.</p>
         <p>The stress buttons record how you feel, which is a different thing from cortisol: in lab studies the two moved together in only about a quarter of cases. Ebb uses your ratings to see what calms you and when your days run hot, and uses the curve for timing.</p>
-        <p>The curve moves with you. Log when you got up and it shifts for the day; after three mornings Ebb uses your usual weekday or weekend wake time by default. The dotted line is your own average stress rating by hour, from 1 at the bottom to 5 at the top, and appears once at least three hours have two ratings each. The cortisol line itself stays a typical pattern, because a phone cannot measure it.</p>
+        <p>The solid line is the typical cortisol day, drawn from your wake time. The curve moves with you. Log when you got up and it shifts for the day; after three mornings Ebb uses your usual weekday or weekend wake time by default. The dotted line is your own average stress rating by hour, from 1 at the bottom to 5 at the top, and appears once at least three hours have two ratings each. The cortisol line itself stays a typical pattern, because a phone cannot measure it.</p>
         <p>Under the curve, bars mark your activities and the small numbers are your stress ratings. The dashed line is a rough sketch of what your plan adds. Hard training and being judged push cortisol up, and it peaks about 20 minutes after a stressful event ends. The sizes of the bumps are illustrative.</p>
+        <p>All of this is general information drawn from studies of healthy adults. It is not medical advice. If stress or sleep trouble is persistent, a doctor is the right person to ask.</p>
         <h3>Sources</h3>
         <ul id="sources"></ul>
       </div>
     </details>
   </div>
 
-  <footer>General information drawn from studies of healthy adults. It is not medical advice. If stress or sleep trouble is persistent, a doctor is the right person to ask.</footer>
+  </div>
+
+  <footer>General information, not medical advice.</footer>
 </main>
+
+<nav class="tabs" aria-label="Sections">
+  <div class="tabs-in">
+    <button type="button" class="tab" data-go="now" aria-current="page">Now</button>
+    <button type="button" class="tab plus" data-go="add">+ Add</button>
+    <button type="button" class="tab" data-go="track">Tracker</button>
+  </div>
+</nav>
 
 <script>
 (() => {
@@ -452,6 +533,7 @@ let saveOK = true, restoredFrom = '', askedPersist = false;
 const newDay = (key) => ({ key, tags: {}, done: {}, later: {}, off: [], counted: {}, acts: [], stress: [], offActs: [] });
 const blank = () => ({ v: 3, wake: '07:00', bed: '22:00', nudges: false, days: 0, updated: 0,
   day: newDay(''), actions: {}, habits: {}, hist: [], wakeLog: [], stressBy: { phase: {}, act: {}, hour: {} } });
+const ACT_TYPES = ['workout', 'event', 'deep', 'meet', 'commute', 'social', 'meal', 'outdoors', 'rest', 'tough', 'other'];     // must match ACT below; listed here because saved data is read before ACT exists
 function normalize(o) {
   const b = blank();
   if (!o || typeof o !== 'object') return b;
@@ -461,6 +543,9 @@ function normalize(o) {
   for (const k of ['tags', 'done', 'later', 'counted']) if (!s.day[k] || typeof s.day[k] !== 'object') s.day[k] = {};
   for (const k of ['off', 'acts', 'stress', 'offActs']) if (!Array.isArray(s.day[k])) s.day[k] = [];
   if (!Array.isArray(s.hist)) s.hist = [];
+  const known = (a) => a && ACT_TYPES.includes(a.type) && typeof a.s === 'number' && typeof a.e === 'number';      // ignore anything a different version wrote that this one cannot draw
+  s.day.acts = s.day.acts.filter(known);
+  for (const h of s.hist) if (h && Array.isArray(h.acts)) h.acts = h.acts.filter(known);
   if (!s.stressBy || typeof s.stressBy !== 'object') s.stressBy = {};
   if (!s.stressBy.phase) s.stressBy.phase = {};
   if (!s.stressBy.act) s.stressBy.act = {};
@@ -556,13 +641,24 @@ function weekdayOf(key) {
   const m = /^(\d+)-(\d+)-(\d+)$/.exec(key || '');
   return m ? new Date(+m[1], +m[2] - 1, +m[3]).getDay() : new Date().getDay();
 }
+// One finished day, as the tracker keeps it: what you planned, how you felt, what you did.
+const hOf = (ms) => { const d = new Date(ms); return d.getHours() + d.getMinutes() / 60; };
+function recordOf(day) {
+  return { k: day.key, wd: weekdayOf(day.key), wake: typeof day.wake === 'number' ? day.wake : null,
+    acts: day.acts.map((a) => { const o = { type: a.type, s: a.s, e: a.e }; if (a.name) o.name = a.name; return o; }),
+    stress: day.stress.map((e) => ({ h: hOf(e.t), v: e.v })),
+    done: Object.entries(day.done).map(([id, t]) => ({ id, h: hOf(t) })),
+    tags: Object.entries(day.tags).map(([t, ms]) => ({ t, h: hOf(ms) })) };
+}
+const hasContent = (r) => r.acts.length > 0 || r.stress.length > 0 || r.done.length > 0 || r.tags.length > 0 || r.wake !== null;
 function rollDay(d) {
   const k = dayKeyOf(d);
   if (S.day.key === k) return;
   // Yesterday's plan goes into history: this is what "your usual Friday" is learned from.
-  if (S.day.key && S.day.acts.length && !S.hist.some((h) => h.k === S.day.key)) {
-    S.hist.push({ k: S.day.key, wd: weekdayOf(S.day.key), acts: S.day.acts.map((a) => ({ type: a.type, s: a.s, e: a.e })) });
-    if (S.hist.length > 42) S.hist = S.hist.slice(-42);
+  const rec = recordOf(S.day);
+  if (S.day.key && hasContent(rec) && !S.hist.some((h) => h.k === S.day.key)) {
+    S.hist.push(rec);
+    if (S.hist.length > 120) S.hist = S.hist.slice(-120);
   }
   S.day = newDay(k);
 }
@@ -614,19 +710,21 @@ const ACT = {
   meal: { label: 'Meal', chip: 'Meal', dur: 0.5, load: 'rest' },
   outdoors: { label: 'Walk or time outside', chip: 'Outside', dur: 0.5, load: 'rest' },
   rest: { label: 'Nap or rest', chip: 'Rest', dur: 0.5, load: 'rest' },
-  tough: { label: 'Something stressful', chip: 'Something stressful', dur: 1, load: 'hard' }
+  tough: { label: 'Something stressful', chip: 'Something stressful', dur: 1, load: 'hard' },
+  other: { label: 'Something else', chip: 'Other', dur: 1, load: 'rest' }
 };
 const actLabel = (a) => a.name || ACT[a.type].label;
 const ACT_WORDS = [
+  ['tough', /\b(dentist|doctor|gp|hospital|difficult (talk|conversation|call)|deadline|appraisal|performance review|landlord|tax return)\b/],
   ['event', /\b(interviews?|presentations?|exams?|pitch|viva|assessment|test|talk|defen[cs]e)\b/],
-  ['workout', /\b(gym|workout|work out|run|running|training|lift(ing)?|hiit|spin|swim(ming)?|football|climb(ing)?|crossfit|squash|tennis|cycling|ride|sport)\b/],
+  ['workout', /\b(gym|workout|work out|run|running|jog(ging)?|training|weights|lift(ing)?|hiit|spin|swim(ming)?|football|basketball|boulder(ing)?|climb(ing)?|crossfit|squash|tennis|padel|cycling|ride|sport)\b/],
   ['meet', /\b(meetings?|calls?|zoom|seminar|lecture|class|stand-?up|supervision)\b/],
-  ['social', /\b(friends?|party|date|family|pub|drinks|dinner with|lunch with|hang ?out)\b/],
-  ['meal', /\b(breakfast|lunch|dinner|meal|brunch)\b/],
-  ['deep', /\b(deep work|work|study(ing)?|thesis|writing|coding|library|focus|revision|revise|reading)\b/],
-  ['commute', /\b(commute|train|tube|drive|driving|flight|travel|bus)\b/],
-  ['outdoors', /\b(walk|hike|park|outside|garden)\b/],
-  ['rest', /\b(nap|rest|siesta|break)\b/]
+  ['social', /\b(friends?|party|birthday|wedding|date|family|parents|pub|drinks|bbq|(dinner|lunch|breakfast|brunch|coffee) with|hang ?out)\b/],
+  ['meal', /\b(breakfast|lunch|dinner|meal|brunch|eat(ing)?|cook(ing)?)\b/],
+  ['deep', /\b(deep work|work|study(ing)?|thesis|writing|coding|library|focus|revision|revise|reading|essay|homework|coursework|research|applications?|cover letter)\b/],
+  ['commute', /\b(commute|train|tube|drive|driving|flight|airport|travel|bus)\b/],
+  ['outdoors', /\b(walk(ing)?|hik(e|ing)|park|outside|garden|picnic|beach)\b/],
+  ['rest', /\b(nap|rest|siesta|break|yoga|pilates|stretch(ing)?|meditat(e|ion|ing)|sauna|massage|bath)\b/]
 ];
 const LEVELS = ['calm', 'fine', 'tense', 'stressed', 'overloaded'];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -640,16 +738,19 @@ function addAct(type, s, e, name) {
   if (e <= s) e += 24;
   if (e - s > 12) e = s + ACT[type].dur;
   const clash = S.day.acts.find((a) => a.type === type && a.s < e && s < a.e);
-  if (clash && type !== 'tough') { clash.s = s; clash.e = e; }
-  else { const a = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), type, s, e }; if (name) a.name = name; S.day.acts.push(a); }
+  let id;
+  if (clash && type !== 'tough') { clash.s = s; clash.e = e; id = clash.id; }
+  else { const a = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), type, s, e }; if (name) a.name = name; S.day.acts.push(a); id = a.id; }
   S.day.acts.sort((a, b) => a.s - b.s);
   touchDay();
+  return id;
 }
 
 // What you usually do: same weekday first, then any day.
 function typical(type, wd) {
-  const pick = (list) => list.map((h) => h.acts.find((a) => a.type === type)).filter(Boolean);
-  const all = S.hist.slice(-14);
+  if (type === 'other') return null;        // one-off things are not a routine
+  const pick = (list) => list.map((h) => (h.acts || []).find((a) => a.type === type)).filter(Boolean);
+  const all = S.hist.filter((h) => (h.acts || []).length).slice(-14);
   let xs = pick(S.hist.filter((h) => h.wd === wd).slice(-6));
   if (xs.length < 2) { xs = pick(all); if (xs.length < 3 || xs.length / all.length < 0.5) return null; }
   const med = (v) => v.slice().sort((a, b) => a - b)[Math.floor(v.length / 2)];
@@ -663,17 +764,25 @@ function usualToday() {
     .sort((a, b) => a.s - b.s).slice(0, 4);
 }
 function defaultTimes(type, t) {
-  const xs = S.hist.map((h) => h.acts.find((a) => a.type === type)).filter(Boolean);
+  const xs = S.hist.map((h) => (h.acts || []).find((a) => a.type === type)).filter(Boolean);
   const med = (v) => v.slice().sort((a, b) => a - b)[Math.floor(v.length / 2)];
   const s = xs.length ? r5(med(xs.map((a) => a.s))) : Math.ceil(t * 4) / 4;
   const d = xs.length ? Math.max(0.25, r5(med(xs.map((a) => a.e - a.s)))) : ACT[type].dur;
   return { s, e: s + d };
 }
 
-// "workout 10-12", "gym 10am to 12", "interview at 3pm", "meeting 14:00-15:30"
+// ---- reading what you type ----
+// Handles one thing ("interview at 3pm"), a list ("workout 10-12, lunch, two coffees"), and several things
+// sharing one time frame ("10-2 gym, lunch, meeting", "gym and study this morning").
 const TIME = '(\\d{1,2})(?:[:.](\\d{2}))?\\s*(am|pm)?';
-const RANGE_RE = new RegExp('\\b' + TIME + '\\s*(?:-|to|until|till)\\s*' + TIME + '(?![\\d:])');
-const AT_RE = new RegExp('\\b(?:at|from)\\s+' + TIME + '(?![\\d:])|\\b(\\d{1,2})[:.](\\d{2})\\s*(am|pm)?|\\b(\\d{1,2})\\s*(am|pm)\\b');
+const RANGE_RE = new RegExp('\\b(?:from\\s+)?' + TIME + '\\s*(?:-|to|until|till)\\s*' + TIME + '(?![\\d:])');
+const AT_RE = new RegExp('\\b(?:at|from|around|about)\\s+' + TIME + '(?![\\d:])|\\b(\\d{1,2})[:.](\\d{2})\\s*(am|pm)?|\\b(\\d{1,2})\\s*(am|pm)\\b');
+const UNTIL_RE = new RegExp('\\b(?:until|till)\\s+' + TIME + '(?![\\d:])');
+const SINCE_RE = new RegExp('\\bsince\\s+' + TIME + '(?![\\d:])');
+const DUR_RE = /\b(?:for\s+)?(\d+(?:[.,]\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|min|m)\b/;
+const IN_RE = /\bin\s+(\d+(?:[.,]\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|min|m)\b/;
+const SEQ_RE = /^(then|before|followed by|after that|afterwards)$/;
+const toHours = (n, unit) => parseFloat(String(n).replace(',', '.')) / (unit[0] === 'h' ? 1 : 60);
 function clock(h, m, ap, mode) {
   h = +h; m = +(m || 0);
   if (h > 24 || m > 59) return null;
@@ -683,30 +792,160 @@ function clock(h, m, ap, mode) {
   else if (!ap && mode === 'guess' && h >= 1 && h <= 6) h += 12;     // "6-7" with no am or pm means the evening
   return h + m / 60;
 }
-function parseActs(text) {
-  const acts = [], rest = [];
-  for (const seg of text.split(/[,;\n]|\band\b|\bthen\b/)) {
-    const str = seg.trim();
-    if (!str) continue;
-    const known = (ACT_WORDS.find(([, re]) => re.test(str)) || [])[0];
-    // anything else with a time on it ("dentist 4pm") is kept under its own name
-    const custom = !known && !Object.values(WORDS).some((re) => re.test(str)) && (RANGE_RE.test(str) || AT_RE.test(str));
-    const type = known || (custom ? 'tough' : undefined);
-    let m, a = null, b = null, name = '';
-    if (custom) { name = str.replace(RANGE_RE, ' ').replace(AT_RE, ' ').replace(/\b(at|from|to|until|till)\b/g, ' ').replace(/[^a-z0-9' -]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40); name = name ? name[0].toUpperCase() + name.slice(1) : ''; }
-    if (type && (m = RANGE_RE.exec(str))) {
-      const evening = !m[3] && !m[6] && /dinner|pub|drinks|party|evening|tonight/.test(str) && +m[1] < 12;
-      const mode1 = m[3] ? '' : (m[6] === 'pm' && +m[1] < +m[4]) || evening ? 'pm' : m[6] ? 'asis' : 'guess';
-      a = clock(m[1], m[2], m[3], mode1);
-      b = clock(m[4], m[5], m[6], evening ? 'pm' : 'guess');
-      if (a !== null && b !== null && b <= a) b += (b + 12 > a && b + 12 <= 24) ? 12 : 24;
-    } else if (type && (m = AT_RE.exec(str))) {
-      a = clock(m[1] || m[4] || m[7], m[2] || m[5], m[3] || m[6] || m[8], 'guess');
-      if (a !== null) b = a + defaultTimes(type, a).e - defaultTimes(type, a).s;
-    }
-    if (a !== null && b !== null) acts.push({ type, s: a, e: b, name }); else rest.push(str);
+function parseRange(str, whole) {
+  const m = RANGE_RE.exec(str);
+  if (!m) return null;
+  const evening = !m[3] && !m[6] && /dinner|pub|drinks|party|evening|tonight/.test(whole || str) && +m[1] >= 5 && +m[1] < 12 && (+m[4] > +m[1] || +m[4] <= 2);
+  const mode1 = m[3] ? '' : (m[6] === 'pm' && +m[1] < +m[4]) || evening ? 'pm' : m[6] ? 'asis' : 'guess';
+  const a = clock(m[1], m[2], m[3], mode1);
+  let b = clock(m[4], m[5], m[6], evening ? 'pm' : 'guess');
+  if (a === null || b === null) return null;
+  if (b <= a) b += (b + 12 > a && b + 12 <= 24) ? 12 : 24;
+  return { s: a, e: b, text: m[0], index: m.index };
+}
+function periodOf(str) {
+  const w = wakeH();
+  const P = [[/\b(?:this |in the |early )?morning\b/, Math.min(10, r5(Math.max(w + 1, 6))), 12], [/\b(?:this |in the )?afternoon\b/, 13, 17],
+    [/\b(?:this |in the )?evening\b|\btonight\b/, 18, 21], [/\b(?:at |over )?(?:lunchtime|lunch break)\b/, 12, 14], [/\ball day\b/, 9, 17, true], [/\bafter work\b/, 17.5, 20.5]];
+  for (const [re, s0, e0, fill] of P) { const m = re.exec(str); if (m) return { s: s0, e: e0, text: m[0], index: m.index, period: true, fill: !!fill }; }
+  return null;
+}
+const typicalDur = (type, at) => { const d = defaultTimes(type || 'tough', at); return d.e - d.s; };
+function readItem(raw, whole) {
+  let str = ' ' + raw + ' ', m;
+  const it = { raw, type: null, name: '', s: null, e: null, dur: null, rel: null, until: false, since: false, period: null, placed: false };
+  if ((m = IN_RE.exec(str))) { it.rel = toHours(m[1], m[2]); str = str.replace(m[0], ' '); }
+  if (/\b(right )?now\b/.test(str)) { if (it.rel === null) it.rel = 0; str = str.replace(/\b(right )?now\b/, ' '); }
+  if ((m = DUR_RE.exec(str))) { it.dur = toHours(m[1], m[2]); str = str.replace(m[0], ' '); }
+  const r = parseRange(str, raw);
+  if (r) { it.s = r.s; it.e = r.e; str = str.replace(r.text, ' '); }
+  else if ((m = SINCE_RE.exec(str))) { it.s = clock(m[1], m[2], m[3], 'guess'); it.since = true; str = str.replace(m[0], ' '); }
+  else if ((m = UNTIL_RE.exec(str))) { it.e = clock(m[1], m[2], m[3], 'guess'); it.until = true; str = str.replace(m[0], ' '); }
+  else if ((m = AT_RE.exec(str))) { it.s = clock(m[1] || m[4] || m[7], m[2] || m[5], m[3] || m[6] || m[8], 'guess'); str = str.replace(m[0], ' '); }
+  else { const pd = periodOf(str); if (pd) { it.period = pd; str = str.replace(pd.text, ' '); } }
+  it.type = (ACT_WORDS.find(([, re]) => re.test(raw)) || [])[0] || null;
+  it.state = !it.type && Object.values(WORDS).some((re) => re.test(raw));
+  it.label = str.replace(/[^a-z0-9' -]/g, ' ').replace(/\s+/g, ' ').trim()
+    .replace(/^(?:(?:a|an|the|some|my|this|at|from|to|until|till|for|in|on|around|about|between|with|and|-)\s+)+/, '').replace(/(?:\s+(?:at|from|to|until|till|for|in|on|around|about|between|with|and|the|this|-))+$/, '')
+    .replace(/^[\s'-]+|[\s'-]+$/g, '').slice(0, 40);
+  it.timed = it.s !== null || it.e !== null || it.rel !== null || !!it.period;
+  return it;
+}
+// Share a time frame between several things, in the order they were written.
+function fillFrame(fs, fe, list, stretch) {
+  const want = list.map((it) => it.dur !== null ? it.dur : typicalDur(it.type, fs));
+  const flexIdx = list.map((it, i) => it.dur === null ? i : -1).filter((i) => i >= 0);
+  const fixed = list.reduce((a, it) => a + (it.dur !== null ? it.dur : 0), 0);
+  const total = flexIdx.reduce((a, i) => a + want[i], 0);
+  if (total) {
+    let k = Math.max((fe - fs) - fixed, 0.25 * flexIdx.length) / total;
+    if (!stretch) k = Math.min(1, k);
+    // meals, rests and commutes do not swell to fill a long frame; the others take up the slack
+    const capped = flexIdx.filter((i) => k > 2 && (!list[i].type || ACT[list[i].type].load === 'rest' || list[i].type === 'commute'));
+    const free = flexIdx.filter((i) => !capped.includes(i));
+    if (capped.length && free.length) {
+      const used = capped.reduce((a, i) => a + want[i] * 2, 0);
+      const k2 = Math.max((fe - fs) - fixed - used, 0.25 * free.length) / free.reduce((a, i) => a + want[i], 0);
+      for (const i of capped) want[i] *= 2;
+      for (const i of free) want[i] *= k2;
+    } else for (const i of flexIdx) want[i] *= k;
   }
-  return { acts, rest: rest.join(', ') };
+  let cur = fs;
+  const snap = (fe - fs) / list.length >= 0.5 ? (h) => Math.round(h * 4) / 4 : r5;        // quarter hours read better than 12:40
+  list.forEach((it, i) => { it.s = i ? snap(cur) : r5(cur); cur += want[i]; it.e = Math.max(it.s + 1 / 12, i === list.length - 1 ? r5(cur) : snap(cur)); it.placed = true; });
+}
+function parseActs(text, nowH) {
+  const now = r5(nowH === undefined ? context().t : nowH);
+  let t = (' ' + String(text).toLowerCase() + ' ').replace(/[\u2013\u2014]/g, '-')
+    .replace(/\b(noon|midday)\b/g, '12:00').replace(/\bmidnight\b/g, '0:00')
+    .replace(/\bhalf an hour\b|\bhalf hour\b/g, '30 min').replace(/\b(an|one) hour\b/g, '1 h').replace(/\b(two|a couple of) hours\b/g, '2 h').replace(/\bthree hours\b/g, '3 h')
+    .replace(new RegExp('\\bbetween\\s+' + TIME + '\\s+and\\s+' + TIME, 'g'), (m0, h1, m1, a1, h2, m2, a2) => `${h1}${m1 ? ':' + m1 : ''}${a1 || ''}-${h2}${m2 ? ':' + m2 : ''}${a2 || ''}`);
+  const tomorrow = /\btomorrow\b/.test(t);
+  t = t.replace(/\b(today|i have|i've got|i got|i am|i'm|going to|gonna|i will|i'll|have to|need to|doing|planning)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const out = { acts: [], rest: '', unknown: [], tomorrow };
+  if (tomorrow || !t) return out;
+  const anyTime = (x) => RANGE_RE.test(x) || AT_RE.test(x) || UNTIL_RE.test(x) || SINCE_RE.test(x);
+
+  // 1. Is there one time frame for the whole line? At the start ("10-2 gym, lunch") or at the end ("gym and lunch 10-2").
+  let frame = null, body = t;
+  const lead = parseRange(t, t.split(/,|;|\band\b|\bthen\b/)[0]) || null, per = periodOf(t);
+  if (lead && lead.index === 0 && t.slice(lead.text.length).replace(/^[\s:,-]+/, '')) { frame = lead; body = t.slice(lead.text.length).replace(/^[\s:,-]+/, ''); }
+  else if (per && per.index === 0 && t.slice(per.text.length).replace(/^[\s:,-]+/, '')) { frame = per; body = t.slice(per.text.length).replace(/^[\s:,-]+/, ''); }
+  else {
+    let last = null, re = new RegExp(RANGE_RE.source, 'g'), mm;
+    while ((mm = re.exec(t))) last = mm;
+    const tail = last && last.index + last[0].length === t.length ? parseRange(t.slice(last.index), t) : null;
+    const head = tail ? t.slice(0, last.index).replace(/[\s:,]+$/, '') : '';
+    if (tail && head && !anyTime(head) && !periodOf(head)) { frame = tail; body = head; }
+    else if (per && per.index + per.text.length === t.length) {
+      const h2 = t.slice(0, per.index).replace(/[\s:,]+$/, '');
+      if (h2 && !anyTime(h2)) { frame = per; body = h2; }
+    }
+  }
+
+  // 2. Split into things, remembering the words between them ("then", "before").
+  const parts = body.split(/\s*(,|;|\n|\+|&|\band\b|\bthen\b|\bfollowed by\b|\bafter that\b|\bafterwards\b|\bbefore\b)\s*/);
+  const items = [];
+  for (let i = 0; i < parts.length; i += 2) {
+    const raw = (parts[i] || '').trim();
+    if (!raw) continue;
+    const it = readItem(raw, t);
+    it.sep = i ? parts[i - 1] : '';
+    // a thing counts as an activity if Ebb knows the word, or it is anything else that comes with a time
+    it.act = !!it.type || (!it.state && !!it.label && (it.timed || !!frame));
+    if (it.act && !it.type) it.type = 'other';
+    if (it.act && it.label) it.name = it.label[0].toUpperCase() + it.label.slice(1);
+    items.push(it);
+  }
+  const acts = items.filter((it) => it.act);
+  const isState = (x) => Object.values(WORDS).some((re) => re.test(x));
+  const dur = (it, at) => it.dur !== null ? it.dur : typicalDur(it.type, at);
+
+  // 3. Things that carry their own time.
+  for (const it of acts) {
+    if (it.s !== null && it.e !== null) it.placed = true;
+    else if (it.since) { it.e = now > it.s ? now : it.s + dur(it, it.s); it.placed = true; }
+    else if (it.s !== null) { it.e = it.s + dur(it, it.s); it.placed = true; }
+    else if (it.rel !== null) { it.s = r5(now + it.rel); it.e = it.until && it.e > it.s ? it.e : it.s + dur(it, it.s); it.placed = true; }
+    else if (it.period && it.period.fill) { it.s = it.period.s; it.e = it.period.e; it.placed = true; }
+    else if (it.period) {
+      const d0 = defaultTimes(it.type, it.period.s), learned = S.hist.some((h) => (h.acts || []).some((a) => a.type === it.type));
+      it.s = learned && d0.s >= it.period.s && d0.s < it.period.e ? d0.s : it.period.s;      // your usual time, if it falls inside
+      it.e = it.s + dur(it, it.s); it.placed = true;
+    }
+  }
+  // 4. Things without a time share the frame, if there is one.
+  const loose = acts.filter((it) => !it.placed && !it.until);
+  if (frame && loose.length) {
+    if (frame.period && !frame.fill && loose.length === 1) {
+      const it = loose[0], d0 = defaultTimes(it.type, frame.s), learned = S.hist.some((h) => (h.acts || []).some((a) => a.type === it.type));
+      it.s = learned && d0.s >= frame.s && d0.s < frame.e ? d0.s : frame.s; it.e = it.s + dur(it, it.s); it.placed = true;
+    } else fillFrame(frame.s, frame.e, loose, !frame.period || frame.fill);
+  }
+  // 5. Otherwise each one follows the one before it; "then" and "before" also work backwards.
+  let cursor = null;
+  for (const it of acts) {
+    if (!it.placed) {
+      if (it.until) { it.s = cursor !== null ? cursor : now; if (it.e > it.s) it.placed = true; }
+      else if (cursor !== null) { it.s = cursor; it.e = it.s + dur(it, it.s); it.placed = true; }
+      else if (it.dur !== null) { it.e = now; it.s = now - it.dur; it.placed = true; }      // "gym 1h" with no time: just finished
+      else if (it.type !== 'other' && !isState(it.raw)) { const d0 = defaultTimes(it.type, now); it.s = d0.s; it.e = d0.e; it.placed = true; }      // "meeting": your usual time, or starting now
+    }
+    if (it.placed) cursor = it.e;
+  }
+  for (let i = acts.length - 2; i >= 0; i--) {
+    const it = acts[i], nx = acts[i + 1];
+    if (!it.placed && nx.placed && SEQ_RE.test(nx.sep)) { it.e = nx.s; it.s = it.e - dur(it, nx.s - 1); it.placed = true; }
+  }
+  const restBits = [];
+  for (const it of items) {
+    if (it.act && it.placed) out.acts.push({ type: it.type, s: it.s, e: it.e, name: it.name });
+    else if (it.act && (it.type === 'other' || !isState(it.raw))) out.unknown.push(it.raw);
+    else if (it.state || it.type) restBits.push(it.raw);        // "two coffees", or "gym" with no time: something you have done
+    else if (it.label) out.unknown.push(it.raw);
+  }
+  out.rest = restBits.join(', ');
+  return out;
 }
 
 // What the plan and the latest stress rating mean for this moment.
@@ -750,12 +989,12 @@ function applyPlan(ctx) {
   const loaded = acts.filter((a) => ACT[a.type].load !== 'rest');
   for (let i = 1; i < loaded.length; i++) {
     const p = loaded[i - 1], q = loaded[i];
-    if (q.s - p.e < 10 / 60 && q.e - p.s >= 2 && q.e > tn) {
+    if (q.s - p.e < 10 / 60 && q.s >= p.e - 1 / 60 && q.e - p.s >= 2 && q.e > tn) {
       f.hints.push({ title: `Leave ten minutes between ${ACT[p.type].chip.toLowerCase()} and ${ACT[q.type].chip.toLowerCase()} at ${fmt(q.s)}.`, why: 'Breaks of ten minutes or less reliably reduce fatigue and lift energy in a meta-analysis of 22 study samples. In a small Microsoft lab study, a stress marker in brain activity built up across back-to-back meetings and reset when people took ten-minute breaks.', src: ['albulescu', 'microsoft'] });
       break;
     }
   }
-  f.hints = f.hints.slice(0, 3);
+  f.hints = f.hints.slice(0, 2);
   // how you say you feel
   const last = S.day.stress[S.day.stress.length - 1];
   if (ctx.record && last && ctx.nowMs - last.t < 90 * 60e3 && ctx.nowMs >= last.t - 60e3) {
@@ -1087,7 +1326,7 @@ const WORDS = {
   deadline: /\b(deadlines?|due|pressure|behind|overdue|too much|workload|busy|crunch|overwhelmed|swamped)\b/,
   judged: /\b(interviews?|presentations?|exams?|pitch|review|feedback|assessment|viva|test|application|presenting|grades?)\b/,
   conflict: /\b(argument|argued|fight|conflict|row|disagree(ment|d)?|tension|criticised|criticized)\b/,
-  sleptBadly: /\b(slept badly|bad sleep|poor sleep|no sleep|insomnia|short night|up late|jet ?lag|little sleep|barely slept|(2|3|4|5|two|three|four|five) hours)\b/,
+  sleptBadly: /\b(slept badly|bad sleep|poor sleep|no sleep|insomnia|short night|up late|jet ?lag|little sleep|barely slept|(2|3|4|5|two|three|four|five) (hours?|h) (of )?sleep|sle(pt|ep|eping) (only |just |for |about )*(2|3|4|5|two|three|four|five) (hours?|h))\b/,
   wired: /\b(wired|anxious|racing|jittery|restless|on edge|tense|panicky|stressed|nervous|agitated)\b/,
   flat: /\b(flat|sluggish|drained|exhausted|foggy|low energy|sleepy|slump|tired|worn out)\b/
 };
@@ -1372,7 +1611,7 @@ function renderWake(ctx) {
     (logged ? 'you logged it today.' : u !== null ? `your usual ${wd === 0 || wd === 6 ? 'weekend' : 'weekday'} time, learned from ${Math.min(n, 10)} mornings.` : 'your default. Log three mornings and Ebb learns your usual time.');
   // open before your usual wake time: you are clearly up already, so offer to move the curve
   const early = !logged && !S.day.wakeSkip && ctx.ph.key === 'predawn';
-  if (!ctx.record || (!wakeOpen && !early && (logged || S.day.wakeSkip || ctx.ph.night || ctx.ph.h > 10))) { box.innerHTML = ''; return; }
+  if (!ctx.record || (!wakeOpen && !early && (logged || S.day.wakeSkip || ctx.ph.night || ctx.ph.h > 4))) { box.innerHTML = ''; return; }
   const x = `<button type="button" class="x" data-wake="skip" aria-label="Do not ask today">×</button>`;
   box.innerHTML = wakeOpen
     ? `<label for="wake-today">I got up at</label><input type="time" id="wake-today" step="300" value="${fmt(logged ? eff : (early || ctx.ph.h <= 2) ? r5(ctx.t) : eff)}">` +
@@ -1393,16 +1632,52 @@ function renderScale(ctx) {
   const dt = recent ? new Date(recent.t) : null;
   $('#scale-note').innerHTML = !ctx.record ? 'Go back to now to log how you feel.'
     : recent ? `Logged ${recent.v}, ${LEVELS[recent.v - 1]}, at ${fmt(dt.getHours() + dt.getMinutes() / 60)}.` + (Date.now() - recent.t < 3 * 60e3 ? ' <button type="button" class="btn-text" id="stress-undo">Undo</button>' : '')
-      : (Object.keys(S.stressBy.phase).length ? '' : 'One tap logs it. Ebb adjusts the list and learns what calms you.');
+      : (Object.keys(S.stressBy.phase).length ? '' : '1 is calm, 5 is overloaded. One tap logs it.');
+}
+
+let view = 'now', trackKey = '', trackShift = 0;      // trackShift: how many weeks back the strip is showing
+function go(v, quiet) {
+  view = ['now', 'add', 'track'].includes(v) ? v : 'now';
+  for (const n of ['now', 'add', 'track']) $('#view-' + n).hidden = n !== view;
+  document.querySelectorAll('.tab').forEach((b) => { if (b.dataset.go === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (!quiet) { window.scrollTo(0, 0); try { if (location.hash.slice(1) !== view) location.hash = view; } catch (e) { /* optional */ } }
+  if (view === 'now') drawCurve(context());        // a hidden view has no width, so draw once it shows
+}
+const recordOf2 = (h) => ({ acts: h.acts || [], stress: h.stress || [], done: h.done || [], tags: h.tags || [], wake: typeof h.wake === 'number' ? h.wake : null });      // older entries only have activities
+const keyDate = (k) => { const m = /^(\d+)-(\d+)-(\d+)$/.exec(k || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(); };
+function renderTracker(ctx) {
+  const todayK = S.day.key, recs = {};
+  for (const h of S.hist) recs[h.k] = h;
+  recs[todayK] = recordOf(S.day);
+  const base = keyDate(todayK), cols = [];
+  for (let i = 6; i >= 0; i--) { const dt = new Date(base); dt.setDate(base.getDate() - i - trackShift * 7); cols.push([dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()), dt]); }
+  if (!cols.some(([k]) => k === trackKey)) trackKey = cols[6][0];
+  const older = S.hist.some((h) => h.k < cols[0][0] && hasContent(recordOf2(h)));
+  $('#week-nav').innerHTML = (older ? '<button type="button" class="btn-text" data-week="1">Earlier</button>' : '') + (trackShift ? '<button type="button" class="btn-text" data-week="-1">Later</button><button type="button" class="btn-text" data-week="0">This week</button>' : '');
+  const avgOf = (r) => r && r.stress && r.stress.length ? Math.round(r.stress.reduce((a, e) => a + e.v, 0) / r.stress.length * 10) / 10 : 0;
+  $('#week').innerHTML = cols.map(([k, dt]) => {
+    const st = avgOf(recs[k]);
+    return `<button type="button" class="wk" data-day="${k}" aria-pressed="${k === trackKey}" aria-label="${dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}${st ? ', average stress ' + st : (recs[k] && hasContent(recordOf2(recs[k])) ? ', entries but no stress ratings' : ', nothing logged')}">` +
+      `<span class="v">${st || ''}</span><span class="bar"><i ${st ? `style="height:${Math.round(st / 5 * 100)}%"` : (recs[k] && hasContent(recordOf2(recs[k])) ? 'class="some"' : 'class="none"')}></i></span>` +
+      `<span class="d">${k === todayK ? 'Today' : DAYS[dt.getDay()].slice(0, 3)}</span></button>`;
+  }).join('');
+  const r = recs[trackKey] || { acts: [], stress: [], done: [], tags: [], wake: null }, isToday = trackKey === todayK;
+  const ev = [];
+  if (typeof r.wake === 'number') ev.push([normH(r.wake), 'Got up']);
+  for (const a of r.acts || []) ev.push([a.s, `${actLabel(a)}, until ${fmt(a.e)}`]);
+  for (const e of r.stress || []) ev.push([normH(e.h), `Stress ${e.v}: ${LEVELS[e.v - 1]}`]);
+  for (const d of r.done || []) if (BY_ID[d.id]) ev.push([normH(d.h), `Did: ${plainTitle(BY_ID[d.id])}`]);
+  for (const t of r.tags || []) if (TAG_LABEL[t.t]) ev.push([normH(t.h), TAG_LABEL[t.t]]);
+  ev.sort((a, b) => a[0] - b[0]);
+  const st = avgOf(r), nS = (r.stress || []).length, nA = (r.acts || []).length, nD = (r.done || []).filter((d) => BY_ID[d.id]).length;
+  $('#tl-h').textContent = isToday && !trackShift ? 'Today' : keyDate(trackKey).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#tl-sum').textContent = ev.length ? [st ? `Average stress ${st} from ${nS} rating${nS === 1 ? '' : 's'}` : 'No stress ratings', nA ? `${nA} activit${nA === 1 ? 'y' : 'ies'}` : '', nD ? `${nD} suggestion${nD === 1 ? '' : 's'} done` : ''].filter(Boolean).join(' · ') : '';
+  $('#tl').innerHTML = ev.length ? ev.map(([h, text]) => `<li><span class="tm">${fmt(h)}</span><span>${esc(text)}</span></li>`).join('')
+    : `<li><span class="tm"></span><span>${isToday ? 'Nothing logged yet. Tap a stress number on Now, or use + Add.' : 'Nothing logged.'}</span></li>`;
 }
 
 let formState = null;      // { type, id } while the add or edit form is open
-let addOpen = false;       // the "Add something" panel
-function showAdd(open) {
-  addOpen = open;
-  $('#add-panel').hidden = !open;
-  const b = $('#add-open'); b.setAttribute('aria-expanded', String(open)); b.textContent = open ? 'Close' : '+ Add something';
-}
+const showAdd = (open) => { if (open) { if (view !== 'add') go('add'); } };
 function renderPlan(ctx) {
   $('#acts').innerHTML = S.day.acts.map((a) => {
     const st = ctx.tn >= a.e ? 'done' : ctx.tn >= a.s ? 'now' : '';
@@ -1415,9 +1690,10 @@ function renderPlan(ctx) {
       u.map((x) => `<button type="button" class="chip add" data-usual="${x.type}" data-s="${x.s}" data-e="${x.e}">+ ${esc(ACT[x.type].chip)} ${span2(x)}</button>`).join('') +
       `<button type="button" class="btn-text" id="usual-off">Not today</button></div></div>`
     : '';
-  // Before anything is planned, the usual day sits at the very top so the whole plan is a few taps.
+  // Before anything is planned, the usual day also sits at the top of Now, so the whole plan is a few taps.
   $('#quick').innerHTML = S.day.acts.length ? '' : usualHtml;
-  $('#usual').innerHTML = S.day.acts.length ? usualHtml : '';
+  $('#usual').innerHTML = usualHtml;
+  $('#today-sec').hidden = !S.day.acts.length;
   const form = $('#act-form');
   form.hidden = !formState;
   if (formState) {
@@ -1488,10 +1764,14 @@ function renderLearned() {
   if (byP.length > 1) rows.push(`<li><span>You are calmest ${PHASE_WORD[byP[byP.length - 1][0]]} (average ${Math.round(byP[byP.length - 1][1] * 10) / 10}).</span></li>`);
   const byA = Object.entries(S.stressBy.act).filter(([t, e]) => ACT[t] && e.n >= 3).map(([t, e]) => [t, e.sum / e.n]).sort((a, b) => b[1] - a[1]);
   if (byA.length) rows.push(`<li><span>Highest during or after: ${esc(ACT[byA[0][0]].label.toLowerCase())} (average ${Math.round(byA[0][1] * 10) / 10}).</span></li>`);
+  const routines = new Map();        // the same routine on several weekdays is one line, not seven
   for (let wd = 1; wd <= 7; wd++) {
     const us = Object.keys(ACT).map((t) => typical(t, wd % 7)).filter(Boolean).sort((a, b) => a.s - b.s);
-    if (us.length && S.hist.filter((h) => h.wd === wd % 7).length >= 2) rows.push(`<li><span>${DAYS[wd % 7]}s usually: ${esc(us.map((x) => ACT[x.type].chip.toLowerCase() + ' ' + span2(x)).join(', '))}</span></li>`);
+    if (!us.length || S.hist.filter((h) => h.wd === wd % 7).length < 2) continue;
+    const text = us.map((x) => ACT[x.type].chip.toLowerCase() + ' ' + span2(x)).join(', ');
+    routines.set(text, (routines.get(text) || []).concat(DAYS[wd % 7]));
   }
+  for (const [text, days] of [...routines].slice(0, 3)) rows.push(`<li><span>${days.length >= 5 ? 'Most days' : (days.length === 1 ? days[0] + 's' : days.map((d) => d.slice(0, 3)).join(', ')) + ' usually'}: ${esc(text)}</span></li>`);
   for (const [id] of hidden) rows.push(`<li><span>Hidden: ${esc(plainTitle(BY_ID[id]))}</span><button type="button" class="btn-text" data-restore="${id}">Show again</button></li>`);
   if (!rows.length) rows.push('<li><span>Nothing yet. Ebb starts adapting once you mark a few things done or log what you have been doing. Until then it runs on the research defaults, which work fine without any input.</span></li>');
   else rows.unshift(`<li><span>Used on ${S.days || 1} day${(S.days || 1) === 1 ? '' : 's'}, ${S.hist.length} planned day${S.hist.length === 1 ? '' : 's'} on record.</span></li>`);
@@ -1515,7 +1795,7 @@ function render(force, changed) {
   $('#phase-title').textContent = PHASE[ph.key][0];
   $('#phase-body').textContent = PHASE[ph.key][1];
   drawCurve(ctx);
-  $('#curve-cap').textContent = `Typical cortisol for a ${fmt(wakeH())} wake-up. Now about ${Math.max(5, Math.round(levelAt(ph.h) / 5) * 5)}% of the peak.` + (S.day.acts.length ? ' Dashed: your plan.' : '') + (hasRhythm ? ' Dotted: your usual stress by hour.' : '');
+  $('#curve-cap').textContent = `Cortisol now: about ${Math.max(5, Math.round(levelAt(ph.h) / 5) * 5)}% of the morning peak.`;
   const fl = ctx.flags, mins = fl.next ? Math.round((fl.next.s - ctx.tn) * 60) : 0;
   $('#plan-line').textContent = [fl.cur ? `Now: ${actLabel(fl.cur)} until ${fmt(fl.cur.e)}.` : '',
     fl.next ? `Next: ${actLabel(fl.next)} at ${fmt(fl.next.s)}${mins <= 180 ? ` (in ${mins >= 60 ? Math.floor(mins / 60) + ' h ' : ''}${mins % 60} min)` : ''}.` : ''].filter(Boolean).join(' ');
@@ -1529,6 +1809,7 @@ function render(force, changed) {
   if (force || key !== lastKey) {
     lastKey = key;
     renderList(ctx);
+    renderTracker(ctx);
     renderWake(ctx);
     renderScale(ctx);
     renderPlan(ctx);
@@ -1656,7 +1937,7 @@ function markDone(id) {
   const prev = S.day.stress[S.day.stress.length - 1];
   touchDay(); pendingRate = { id, at: Date.now(), before: prev && Date.now() - prev.t < 90 * 60e3 ? prev.v : null };
   save(); render(true);
-  $('#list').scrollIntoView({ block: 'start', behavior: 'auto' });
+  if (view !== 'now') go('now'); else $('#list').scrollIntoView({ block: 'start', behavior: 'auto' });
 }
 
 document.addEventListener('click', async (e) => {
@@ -1708,7 +1989,7 @@ document.addEventListener('click', async (e) => {
     }
     render(true); return;
   }
-  if (q('#wake-redo')) { if (preview !== null) return; wakeOpen = true; render(true); $('#wake-ask').scrollIntoView({ block: 'center' }); return; }
+  if (q('#wake-redo')) { if (preview !== null) return; wakeOpen = true; go('now'); render(true); $('#wake-ask').scrollIntoView({ block: 'center' }); return; }
   if (q('#home-hint-x')) { local.set('ebb.hint.home', '1'); $('#home-hint').hidden = true; return; }
   if ((el = q('[data-act]'))) { if (preview !== null) { $('#act-msg').textContent = 'Go back to now to add activities.'; return; } if (formState && formState.type === el.dataset.act && !formState.id) { formState = null; renderPlan(context()); } else openForm(el.dataset.act); return; }
   if ((el = q('[data-dur]'))) { const s0 = parseHM($('#act-s').value, 12); $('#act-e').value = fmt(s0 + Number(el.dataset.dur)); return; }
@@ -1746,14 +2027,22 @@ document.addEventListener('click', async (e) => {
   if ((el = q('[data-usual]'))) { addAct(el.dataset.usual, Number(el.dataset.s), Number(el.dataset.e)); save(); render(true); return; }
   if (q('#usual-off')) { for (const u of usualToday()) S.day.offActs.push(u.type); save(); render(true); return; }
   if (q('#ctx-add')) { readText(); return; }
-  if (q('#add-open')) { if (preview !== null) return; showAdd(!addOpen); if (!addOpen) { formState = null; renderPlan(context()); } return; }
+  if (q('#add-undo')) {
+    if (lastAdd) { S.day.acts = S.day.acts.filter((a) => !lastAdd.ids.includes(a.id)); for (const t of lastAdd.tags) unlogTag(t, lastAdd.phase); lastAdd = null; save(); render(true); }
+    $('#act-msg').textContent = 'Removed.'; return;
+  }
+  if ((el = q('[data-example]'))) { const box = $('#ctx-text'); box.value = el.dataset.example; box.focus(); return; }
+  if ((el = q('[data-go]'))) { go(el.dataset.go); return; }
+  if ((el = q('[data-day]'))) { trackKey = el.dataset.day; renderTracker(context()); return; }
+  if ((el = q('[data-week]'))) { trackShift = +el.dataset.week === 0 ? 0 : Math.max(0, trackShift + (+el.dataset.week)); trackKey = ''; renderTracker(context()); return; }
+
   if ((el = q('[data-pacer]'))) {
     const root = el.closest('.pacer');
     if (stopPacer) { stopPacer(); stopPacer = null; root.classList.remove('on'); el.textContent = 'Breathe with a guide'; }
     else { root.classList.add('on'); el.textContent = 'Stop'; stopPacer = startPacer(root); }
     return;
   }
-  if (q('#to-list')) { $('#list').scrollIntoView({ block: 'start', behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth' }); return; }
+  if (q('#to-list')) { go('now'); return; }
   if (q('#drop-guess')) { for (const [t, w] of context().tags) if (w < 1 && !S.day.off.includes(t)) S.day.off.push(t); save(); render(true); return; }
   if (q('#prev-clear')) { preview = null; previewTags.clear(); $('#prev-in').value = ''; $('#prev-clear').hidden = true; render(true); return; }
   if (q('#reset')) {
@@ -1773,20 +2062,25 @@ document.addEventListener('click', async (e) => {
   if (q('#nudge-manage')) { try { await desk.permissions.manage(); } catch (err) { /* closed */ } await refreshPerms(); renderNudges(); }
 });
 
+let lastAdd = null;        // what the last entry added, so it can be undone in one tap
 function readText() {
   const input = $('#ctx-text'), msg = $('#act-msg');
   const raw = input.value.toLowerCase().replace(/energy drinks?/g, 'caffeine').replace(/decaf\w*/g, '');
   if (!raw.trim()) return;
   if (preview !== null) { msg.textContent = 'Go back to now to add things.'; return; }
-  const ctx = context(), done = [];
-  const { acts, rest } = parseActs(raw);
-  for (const a of acts) { addAct(a.type, a.s, a.e, a.name); done.push(`${a.name || ACT[a.type].label} ${fmt(a.s)} to ${fmt(a.e)}`); }
+  const ctx = context(), done = [], ids = [], tags = [];
+  const { acts, rest, unknown, tomorrow } = parseActs(raw, ctx.t);
+  if (tomorrow) { msg.textContent = 'Ebb plans one day at a time. Add tomorrow’s things tomorrow.'; return; }
+  for (const a of acts) { ids.push(addAct(a.type, a.s, a.e, a.name)); done.push(`${a.name || ACT[a.type].label} ${fmt(a.s)} to ${fmt(a.e)}`); }
   for (const [tag, re] of Object.entries(WORDS)) {
     if (!re.test(rest) || (ctx.tags.get(tag) || 0) >= 1) continue;
-    logTag(tag, ctx.ph.key); done.push(TAG_LABEL[tag]);
+    logTag(tag, ctx.ph.key); tags.push(tag); done.push(TAG_LABEL[tag]);
   }
-  if (done.length) { input.value = ''; msg.textContent = 'Added: ' + done.join(', ') + '.'; save(); render(true, true); }
-  else msg.textContent = 'Not sure what that is. Try "workout 10-12" or "interview at 3pm", or use the buttons.';
+  if (done.length) {
+    input.value = ''; lastAdd = { ids, tags, phase: ctx.ph.key }; save(); render(true, true);
+    msg.innerHTML = `<span>Added: ${esc(done.join(', '))}.${unknown.length ? ' Could not place: ' + esc(unknown.join(', ')) + '. Give it a time.' : ''}</span>` +
+      `<button type="button" class="btn-text" id="add-undo">Undo</button>`;
+  } else msg.textContent = 'Not sure what that is. Try "10-2 gym, lunch, meeting" or "interview at 3pm", or tap an activity below.';
 }
 $('#ctx-text').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); readText(); } });
 $('#act-s').addEventListener('change', () => { if (formState) { const s0 = parseHM($('#act-s').value, 12), e0 = parseHM($('#act-e').value, 13); if (mod(e0 - s0, 24) === 0 || mod(e0 - s0, 24) > 12) $('#act-e').value = fmt(s0 + ACT[formState.type].dur); } });
@@ -1799,7 +2093,7 @@ $('#prev-in').addEventListener('change', (e) => {
   if (preview === null) previewTags.clear();
   $('#prev-clear').hidden = preview === null;
   render(true);
-  if (preview !== null) window.scrollTo({ top: 0 });
+  if (preview !== null) go('now');
 });
 
 $('#sources').innerHTML = Object.values(SRC).map(([label, url]) => `<li><a href="${url}" target="_blank" rel="noopener">${esc(label)}</a></li>`).join('');
@@ -1807,14 +2101,18 @@ $('#chips').innerHTML = GROUPS.map(([label, chips]) =>
   `<div class="chip-group"><p>${esc(label)}</p><div class="chips">` +
   chips.map(([id, text]) => `<button type="button" class="chip" data-tag="${id}" aria-pressed="false">${esc(text)}</button>`).join('') + `</div></div>`).join('');
 
-$('#act-types').innerHTML = Object.entries(ACT).map(([id, a]) => `<button type="button" class="chip" data-act="${id}" aria-pressed="false">${esc(a.chip)}</button>`).join('');
+$('#act-types').innerHTML = Object.entries(ACT).filter(([id]) => id !== 'other').map(([id, a]) => `<button type="button" class="chip" data-act="${id}" aria-pressed="false">${esc(a.chip)}</button>`).join('');
 $('#act-durs').innerHTML = [[0.5, '30 min'], [1, '1 h'], [1.5, '1.5 h'], [2, '2 h'], [3, '3 h']].map(([d, l]) => `<button type="button" class="btn-quiet" data-dur="${d}">${l}</button>`).join('');
 
 // iPhone Safari tab (not the home-screen app): its storage is separate and can expire, so point to the home screen once
 try { if ('standalone' in navigator && !navigator.standalone && window.top === window.self && !local.get('ebb.hint.home')) $('#home-hint').hidden = false; } catch (e) { /* optional */ }
 
+$('#examples').innerHTML = ['10-2 gym, lunch, meeting', 'interview at 3pm', 'two coffees, slept badly'].map((x) => `<button type="button" class="btn-text" data-example="${x}">${x}</button>`).join('');
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['now', 'add', 'track'].includes(h) && h !== view) go(h, true); });
+
 syncInputs();
 render(true);
+if (['add', 'track'].includes(location.hash.slice(1))) go(location.hash.slice(1), true);
 requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('ready')));
 setInterval(() => render(false), 30000);
 let hiddenAt = 0;
@@ -1822,7 +2120,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
   pullRemote();
   // opened again after a while: start at the top with a fresh list
-  if (hiddenAt && Date.now() - hiddenAt > 20 * 60e3) { formState = null; showAdd(false); window.scrollTo(0, 0); render(true); } else render(false);
+  if (hiddenAt && Date.now() - hiddenAt > 20 * 60e3) { formState = null; go('now'); render(true); } else render(false);
 });
 if ('ResizeObserver' in window) {
   let lastW = $('#curve').clientWidth;
@@ -1859,7 +2157,7 @@ if ('ResizeObserver' in window) {
 // Opened as its own page (for example on GitHub Pages), Ebb can install to the home screen and open offline.
 try { if (window.top === window.self && 'serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* optional */ }
 
-window.__ebb = { rank, skips, notes, food, phaseAt, sun, levelAt, ACTIONS, personal, parseActs, typical, usualToday, addAct, logStress, usualWake, wakeH, get S() { return S; }, set S(v) { S = normalize(v); }, activeTags, nudgeList, context, render };
+window.__ebb = { rank, skips, notes, food, phaseAt, sun, levelAt, ACTIONS, personal, parseActs, typical, usualToday, addAct, logStress, usualWake, wakeH, go, recordOf, get S() { return S; }, set S(v) { S = normalize(v); }, activeTags, nudgeList, context, render };
 })();
 </script>
 </body>
