@@ -1,0 +1,53 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Ebb//Destress nudges//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:ebb-caffeine@ebb
+DTSTAMP:20261127T120000Z
+DTSTART:20261127T134500
+DURATION:PT5M
+RRULE:FREQ=DAILY
+SUMMARY:Ebb: last call for caffeine
+DESCRIPTION:After 14:00 it costs sleep tonight.
+URL:https://rempemat-eng.github.io/ebb/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Ebb: last call for caffeine
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:ebb-afternoon@ebb
+DTSTAMP:20261127T120000Z
+DTSTART:20261127T150000
+DURATION:PT5M
+RRULE:FREQ=DAILY
+SUMMARY:Ebb: afternoon low\, take the break
+DESCRIPTION:Open Ebb for the best move right now.
+URL:https://rempemat-eng.github.io/ebb/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Ebb: afternoon low\, take the break
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:ebb-winddown@ebb
+DTSTAMP:20261127T120000Z
+DTSTART:20261127T200000
+DURATION:PT5M
+RRULE:FREQ=DAILY
+SUMMARY:Ebb: two hours to bed\, start winding down
+DESCRIPTION:Lights low\, screens away.
+URL:https://rempemat-eng.github.io/ebb/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Ebb: two hours to bed\, start winding down
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

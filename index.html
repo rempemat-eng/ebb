@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ebb Destress Companion</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#E8EDE9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ebb">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications", "menu-bar"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout idea: one narrow column. One instruction card on top, everything else quiet and collapsible below it. */
+  --bg: #E8EDE9;
+  --surface: #F4F7F3;
+  --ink: #1C2A2B;
+  --muted: #566664;
+  --line: #C6D1CA;
+  --accent: #2B6661;
+  --glow: #C4852A;
+  --font-display: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-body: 'Lexend', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141A1C; --surface: #1B2326; --ink: #D8DDD5; --muted: #8E9A94;
+    --line: #2D393B; --accent: #82B5AC; --glow: #D6A15A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141A1C; --surface: #1B2326; --ink: #D8DDD5; --muted: #8E9A94;
+  --line: #2D393B; --accent: #82B5AC; --glow: #D6A15A;
+  color-scheme: dark;
+}
+/* In the last hours before bed and at night the page dims itself, whatever the viewer's theme. */
+:root.dim, :root.dim[data-theme="light"] {
+  --bg: #111618; --surface: #171E20; --ink: #C9CFC6; --muted: #7F8B85;
+  --line: #273133; --accent: #76A79F; --glow: #C4914E;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 300;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+body.ready { transition: background-color 1.2s ease, color 1.2s ease; }
+.col {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem calc(4rem + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+h1, h2, h3, p, ol, ul, figure { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+a { color: var(--accent); text-underline-offset: 0.18em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[hidden] { display: none !important; }
+
+/* Top */
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.mark { font-family: var(--font-display); font-style: italic; font-weight: 300; font-size: 1.5rem; line-height: 1; }
+.clock { font-size: 0.875rem; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.pill { margin-left: 0.4rem; padding: 0.1rem 0.5rem; border: 1px solid var(--line); border-radius: 99px; }
+
+.now { display: flex; flex-direction: column; gap: 0.6rem; }
+.now h1 { font-family: var(--font-display); font-weight: 300; font-size: clamp(2.1rem, 9vw, 3rem); line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance; }
+.lede { font-size: 1rem; color: var(--ink); max-width: 30rem; }
+.curve { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.4rem; }
+#curve, #curve svg { width: 100%; height: 142px; display: block; }
+#curve svg { overflow: visible; }
+#scale-note:empty { display: none; }
+.curve figcaption { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.c-line { fill: none; stroke: var(--accent); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.c-area { fill: var(--accent); opacity: 0.1; }
+.c-sleep { fill: var(--ink); opacity: 0.05; }
+.c-base { stroke: var(--line); stroke-width: 1; }
+.c-tick { stroke: var(--muted); stroke-width: 1; opacity: 0.6; }
+.c-label { fill: var(--muted); font-family: var(--font-body); font-size: 11.5px; font-weight: 400; }
+.c-now-line { stroke: var(--glow); stroke-width: 1; opacity: 0.55; stroke-dasharray: 2 3; }
+.c-now-dot { fill: var(--glow); }
+.c-now-halo { fill: var(--glow); opacity: 0.22; transform-box: fill-box; transform-origin: center; }
+.c-now-label { fill: var(--ink); font-family: var(--font-body); font-size: 12px; font-weight: 500; }
+
+.c-plan { fill: none; stroke: var(--glow); stroke-width: 1.5; stroke-dasharray: 3 3; stroke-linecap: round; }
+.c-act.hard { fill: var(--glow); }
+.c-act.work { fill: var(--accent); }
+.c-act.rest { fill: var(--bg); stroke: var(--accent); stroke-width: 1; }
+.c-s circle { fill: var(--bg); stroke: var(--muted); stroke-width: 1; }
+.c-s text { fill: var(--ink); font-family: var(--font-body); font-size: 10px; font-weight: 500; text-anchor: middle; }
+#plan-line:empty { display: none; }
+#plan-line { color: var(--ink); font-weight: 400; font-size: 0.9375rem; }
+
+/* One-tap stress level */
+.stress { gap: 0.6rem; }
+.scale { display: flex; gap: 0.6rem; }
+.lvl { flex: 1 1 0; min-width: 0; max-width: 4rem; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; display: grid; place-items: center; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
+.lvl:hover { border-color: var(--accent); }
+.lvl[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.lvl.sm { flex: none; width: 2.75rem; font-size: 1.25rem; }
+.scale-ends { display: flex; justify-content: space-between; max-width: 22.4rem; font-size: 0.8125rem; color: var(--muted); }
+
+/* Day plan */
+.acts { margin-top: 0.9rem; display: flex; flex-direction: column; }
+.acts:empty { display: none; }
+.acts li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-top: 1px solid var(--line); }
+.acts li:last-child { border-bottom: 1px solid var(--line); }
+.act-row { display: grid; grid-template-columns: 7.6rem minmax(0, 1fr) auto; gap: 0.5rem; align-items: baseline; text-align: left; background: none; border: 0; color: var(--ink); padding: 0.8rem 0; min-height: 2.75rem; font-weight: 400; }
+.act-row .tm { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.9063rem; }
+.act-row .st { font-size: 0.75rem; color: var(--bg); background: var(--glow); border-radius: 99px; padding: 0.05rem 0.5rem; }
+.acts li.done .act-row { color: var(--muted); }
+.x { background: none; border: 0; color: var(--muted); font-size: 1.35rem; line-height: 1; width: 2.75rem; height: 2.75rem; }
+.x:hover { color: var(--ink); }
+.add-block { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.add-block > p { font-size: 0.8125rem; color: var(--muted); }
+.chip.add { border-style: dashed; border-color: var(--accent); color: var(--accent); font-weight: 400; }
+.act-form { margin-top: 0.9rem; padding: 1rem; border: 1px solid var(--line); border-radius: 0.9rem; background: var(--surface); display: flex; flex-direction: column; gap: 0.9rem; }
+.act-form > p { font-weight: 500; }
+.act-form input[type="time"] { background: var(--bg); }
+.type-in { margin-top: 1rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
+#ctx-text { width: 100%; margin-top: 0; }
+#act-msg:empty { display: none; }
+#hints:empty, #hints:empty + details { display: none; }
+
+/* Sections */
+section { display: flex; flex-direction: column; }
+section > h2 { font-family: var(--font-body); font-weight: 500; font-size: 1.0625rem; }
+.sub { color: var(--muted); font-size: 0.9063rem; margin-top: 0.15rem; }
+.meta { font-size: 0.8125rem; color: var(--muted); }
+
+/* Buttons */
+button { font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+a.btn-quiet { display: inline-flex; align-items: center; text-decoration: none; }
+textarea { font: inherit; font-size: 0.875rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.7rem 0.85rem; width: 100%; }
+.quick:empty { display: none; }
+.quick .add-block { margin-top: 0; }
+.btn, .btn-quiet, .chip {
+  border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--ink);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.btn { min-height: 2.75rem; padding: 0.55rem 1.4rem; font-weight: 500; background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.btn:hover { filter: brightness(1.08); }
+.btn-quiet { min-height: 2.75rem; padding: 0.55rem 1.1rem; font-weight: 400; color: var(--accent); border-color: var(--line); }
+.btn-quiet:hover { border-color: var(--accent); }
+.btn-text { border: 0; background: none; color: var(--accent); padding: 0.4rem 0; font-size: 0.875rem; text-decoration: underline; text-underline-offset: 0.18em; }
+.row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+
+/* The one thing to do */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: 1.25rem 1.25rem 1.1rem; display: flex; flex-direction: column; gap: 0.9rem; }
+.eyebrow { font-size: 0.8125rem; font-weight: 500; color: var(--glow); letter-spacing: 0.02em; }
+.card h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.75rem; line-height: 1.12; letter-spacing: -0.005em; text-wrap: balance; }
+.steps { counter-reset: s; display: flex; flex-direction: column; gap: 0.6rem; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); column-gap: 0.65rem; font-size: 1.0625rem; font-weight: 400; line-height: 1.45; }
+.steps li::before { content: counter(s); width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); font-size: 0.8125rem; font-weight: 500; display: grid; place-items: center; margin-top: 0.05rem; }
+.alt .steps li { font-size: 1rem; }
+
+details > summary { cursor: pointer; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+.why > summary, .more > summary { color: var(--accent); font-size: 0.875rem; font-weight: 400; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0; }
+.why > summary::before, .more > summary::before, .fold > summary::before { content: '+'; display: inline-block; width: 0.8em; }
+.why[open] > summary::before, .more[open] > summary::before, .fold[open] > summary::before { content: '\2212'; }
+.why-body { display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.9063rem; padding: 0.3rem 0 0.2rem; }
+.why-body .src { color: var(--muted); font-size: 0.8125rem; }
+.why-body b { font-weight: 500; }
+
+/* Alternatives */
+.alts { margin-top: 1.4rem; }
+.alts > p { font-size: 0.875rem; color: var(--muted); margin-bottom: 0.2rem; }
+.alt { border-top: 1px solid var(--line); }
+.alt:last-child { border-bottom: 1px solid var(--line); }
+.alt > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.75rem; align-items: baseline; padding: 0.9rem 0; min-height: 2.75rem; }
+.alt > summary .t { font-weight: 400; font-size: 1.0313rem; }
+.alt > summary .m { font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }
+.alt > summary::after { content: '+'; color: var(--accent); width: 0.8em; text-align: center; }
+.alt[open] > summary::after { content: '\2212'; }
+.alt-body { display: flex; flex-direction: column; gap: 0.9rem; padding: 0.1rem 0 1.1rem; }
+
+/* Rate prompt */
+.rate { margin-bottom: 1rem; padding: 0.85rem 1rem; border: 1px dashed var(--line); border-radius: 0.8rem; display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.9375rem; }
+.rate .btn-quiet { min-height: 2.4rem; padding: 0.35rem 0.95rem; }
+
+/* Breathing guide */
+.pacer-stage { display: none; align-items: center; gap: 1.1rem; }
+.pacer.on .pacer-stage { display: flex; }
+.pacer-ring { width: 96px; height: 96px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; flex: none; }
+.pacer-dot { width: 88px; height: 88px; border-radius: 50%; background: var(--accent); opacity: 0.32; transform: scale(0.5); transition-property: transform; transition-timing-function: ease-in-out; }
+.pacer-cue { font-family: var(--font-display); font-style: italic; font-weight: 300; font-size: 1.375rem; line-height: 1.2; }
+.pacer { display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-start; }
+
+/* Plain lists */
+.plain { margin-top: 0.8rem; display: flex; flex-direction: column; gap: 0.55rem; }
+.plain li { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); font-size: 1rem; font-weight: 400; }
+.plain li::before { content: ''; width: 0.7rem; height: 1px; background: var(--accent); margin-top: 0.8rem; }
+.plain.no li::before { width: 0.6rem; height: 0.6rem; background: none; border: 1px solid var(--muted); border-radius: 50%; margin-top: 0.48rem; }
+
+/* Log */
+.chip-group { margin-top: 1rem; }
+.chip-group > p { font-size: 0.8125rem; color: var(--muted); margin-bottom: 0.45rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chip { padding: 0.4rem 0.85rem; font-size: 0.9063rem; font-weight: 300; min-height: 2.4rem; }
+.chip:hover { border-color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 400; }
+.chip.guess { border-style: dashed; border-color: var(--accent); color: var(--accent); }
+input[type="text"], input[type="time"] {
+  font: inherit; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.7rem 0.85rem;
+}
+#ctx-text::placeholder { color: var(--muted); opacity: 0.85; }
+#notes { margin-top: 0.9rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9375rem; }
+#notes:empty { display: none; }
+.changed { background: var(--surface); border-left: 2px solid var(--accent); padding: 0.7rem 0.9rem; border-radius: 0 0.5rem 0.5rem 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.changed b { font-weight: 500; }
+
+/* Folded sections */
+.fold { border-top: 1px solid var(--line); }
+.fold:last-of-type { border-bottom: 1px solid var(--line); }
+.fold > summary { display: flex; gap: 0.5rem; align-items: center; padding: 0.95rem 0; font-weight: 500; font-size: 1rem; min-height: 2.75rem; }
+.fold-body { display: flex; flex-direction: column; gap: 0.85rem; padding: 0 0 1.25rem; font-size: 0.9375rem; }
+.fold-body ul { display: flex; flex-direction: column; gap: 0.45rem; }
+.fold-body h3 { font-size: 0.9375rem; font-weight: 500; margin-top: 0.4rem; }
+.folds { display: flex; flex-direction: column; }
+.fields { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: flex-end; }
+.field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8125rem; color: var(--muted); }
+.field input { min-width: 7.5rem; }
+.times li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); font-variant-numeric: tabular-nums; }
+.times li span:first-child { font-weight: 500; }
+.learned li { display: flex; flex-wrap: wrap; gap: 0.3rem 0.75rem; align-items: baseline; }
+footer { font-size: 0.8125rem; color: var(--muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro .c-line { stroke-dasharray: 1; animation: draw 2.2s ease-out both; }
+  .intro .c-area { animation: fade 2.2s ease-out both; }
+  .intro .c-now { animation: fadeIn 0.9s ease-out 1.4s both; }
+  .c-now-halo { animation: breathe 10s ease-in-out infinite; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 0.1; } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes breathe { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.9); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.ready { transition: none; }
+  .pacer-ring { display: none; }
+}
+</style>
+</head>
+<body>
+<main class="col">
+
+  <header class="top">
+    <p class="mark">Ebb</p>
+    <p class="clock"><span id="clock"></span><span id="preview-pill" class="pill" hidden>preview</span></p>
+  </header>
+
+  <section class="now" aria-labelledby="phase-title">
+    <h1 id="phase-title">Your day, by cortisol.</h1>
+    <p id="phase-body" class="lede"></p>
+    <p id="plan-line"></p>
+    <figure class="curve">
+      <div id="curve" role="img" aria-label="Typical cortisol level across your day with the current time marked"></div>
+      <figcaption id="curve-cap"></figcaption>
+    </figure>
+  </section>
+
+  <div id="quick" class="quick"></div>
+
+  <section class="stress" aria-labelledby="stress-h">
+    <h2 id="stress-h">How stressed are you right now?</h2>
+    <div class="scale" id="scale" role="group" aria-label="Stress level, 1 is calm and 5 is overloaded"></div>
+    <div class="scale-ends" aria-hidden="true"><span>calm</span><span>overloaded</span></div>
+    <p class="meta" id="scale-note"></p>
+  </section>
+
+  <section aria-labelledby="do-h" id="list">
+    <h2 id="do-h" class="vh">What to do now</h2>
+    <div id="rate"></div>
+    <div id="primary"></div>
+    <div id="alts" class="alts"></div>
+  </section>
+
+  <section aria-labelledby="plan-h" id="plan">
+    <h2 id="plan-h">Your day</h2>
+    <p class="sub">Add what is on today, past or still to come. Ebb prepares you before, keeps quiet during, and helps you come down after.</p>
+    <ul id="acts" class="acts"></ul>
+    <ul id="hints" class="plain"></ul>
+    <details class="why" id="hints-why"><summary>Why</summary><div class="why-body"></div></details>
+    <div id="usual"></div>
+    <div class="add-block">
+      <p>Add an activity</p>
+      <div class="chips" id="act-types"></div>
+    </div>
+    <div id="act-form" class="act-form" hidden>
+      <p id="act-form-title"></p>
+      <div class="fields">
+        <label class="field" for="act-s">From <input id="act-s" type="time" step="300"></label>
+        <label class="field" for="act-e">To <input id="act-e" type="time" step="300"></label>
+      </div>
+      <div class="row"><button type="button" class="btn-quiet" data-when="now">Starting now</button><button type="button" class="btn-quiet" data-when="done">Just finished</button></div>
+      <div class="row" id="act-durs"></div>
+      <div class="row"><button type="button" class="btn" id="act-save">Add</button><button type="button" class="btn-quiet" id="act-cancel">Cancel</button><button type="button" class="btn-text" id="act-remove" hidden>Remove</button></div>
+    </div>
+    <div class="type-in">
+      <label for="ctx-text" class="vh">Type an activity or what you have been doing</label>
+      <input id="ctx-text" type="text" autocomplete="off" enterkeyhint="done" placeholder="workout 10-12, dentist 4pm">
+      <button type="button" class="btn-quiet" id="ctx-add">Add</button>
+    </div>
+    <p class="meta" id="act-msg" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="food-h">
+    <h2 id="food-h">Eat and drink</h2>
+    <ul id="food" class="plain"></ul>
+    <details class="why" id="food-why"><summary>Why</summary><div class="why-body"></div></details>
+  </section>
+
+  <section aria-labelledby="skip-h">
+    <h2 id="skip-h">Skip for now</h2>
+    <ul id="skip" class="plain no"></ul>
+    <details class="why" id="skip-why"><summary>Why</summary><div class="why-body"></div></details>
+  </section>
+
+  <section aria-labelledby="ctx-h">
+    <h2 id="ctx-h">Anything else going on?</h2>
+    <p class="sub">Optional. Tap what fits. It stays counted for the hours it matters, and Ebb learns your usual day from it.</p>
+    <div id="chips"></div>
+    <div id="notes" aria-live="polite"></div>
+  </section>
+
+  <div class="folds">
+    <details class="fold" id="nudge-fold">
+      <summary>Nudges at the three moments that matter</summary>
+      <div class="fold-body">
+        <p>Three a day, each tied to a turning point on your curve, plus one before anything you add as an interview, exam or presentation:</p>
+        <ul id="nudge-times" class="times"></ul>
+        <p id="nudge-status"></p>
+        <div class="row" id="nudge-actions"></div>
+      </div>
+    </details>
+
+    <details class="fold" id="learn-fold">
+      <summary>What Ebb has learned about you</summary>
+      <div class="fold-body">
+        <ul id="learned" class="learned"></ul>
+        <p class="meta" id="sync-status"></p>
+        <div class="row"><button type="button" class="btn-text" id="reset">Erase what Ebb has learned</button></div>
+        <h3>Move your data between devices</h3>
+        <p>The phone app and the copy inside Claude keep separate histories. Copy on one device and restore on the other. Restoring replaces what is on this device.</p>
+        <div class="row"><button type="button" class="btn-quiet" id="backup-copy">Copy my data</button><button type="button" class="btn-quiet" id="backup-open">Restore from a copy</button></div>
+        <label class="vh" for="backup-box">Ebb data</label>
+        <textarea id="backup-box" rows="4" hidden></textarea>
+        <div class="row"><button type="button" class="btn" id="backup-apply" hidden>Restore</button></div>
+        <p class="meta" id="backup-msg" aria-live="polite"></p>
+      </div>
+    </details>
+
+    <details class="fold">
+      <summary>Wake and bed times</summary>
+      <div class="fold-body">
+        <p>The curve is anchored to when you wake, so these two times shape everything above.</p>
+        <div class="fields">
+          <label class="field" for="wake-in">I wake around <input id="wake-in" type="time" step="300"></label>
+          <label class="field" for="bed-in">I go to bed around <input id="bed-in" type="time" step="300"></label>
+        </div>
+        <div class="fields">
+          <label class="field" for="prev-in">Look at another time of day <input id="prev-in" type="time" step="300"></label>
+          <button id="prev-clear" class="btn-quiet" type="button" hidden>Back to now</button>
+        </div>
+        <p class="meta">While you look at another time, nothing is recorded.</p>
+      </div>
+    </details>
+
+    <details class="fold">
+      <summary>The research behind this</summary>
+      <div class="fold-body">
+        <p>Cortisol follows a daily rhythm. It starts rising a few hours before you wake, peaks about 30 to 45 minutes after waking, falls through the day and reaches its lowest point in the first hours of sleep. The curve at the top is that typical pattern laid over your wake and bed times. It is a model, and it measures nothing about you: people differ a lot in both level and timing.</p>
+        <p>What pushes cortisol up, according to the research used here: situations you cannot control or in which you are being judged, caffeine, hard physical effort, bright light late in the evening, short sleep the night before, cutting calories or skipping meals, and habitually drinking too little.</p>
+        <p>Suggestions are ranked by three things: what fits this point on the curve, what you have logged today, and what has worked for you before. Every suggestion names its study under "Why". Several of the less usual ones rest on a single small trial, and where a step is my own reasoning from a finding it says so. Daylight hours are estimated for London's latitude.</p>
+        <p>The stress buttons record how you feel, which is a different thing from cortisol: in lab studies the two moved together in only about a quarter of cases. Ebb uses your ratings to see what calms you and when your days run hot, and uses the curve for timing.</p>
+        <p>Under the curve, bars mark your activities and the small numbers are your stress ratings. The dashed line is a rough sketch of what your plan adds. Hard training and being judged push cortisol up, and it peaks about 20 minutes after a stressful event ends. The sizes of the bumps are illustrative.</p>
+        <h3>Sources</h3>
+        <ul id="sources"></ul>
+      </div>
+    </details>
+  </div>
+
+  <footer>General information drawn from studies of healthy adults. It is not medical advice. If stress or sleep trouble is persistent, a doctor is the right person to ask.</footer>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const mod = (a, n) => ((a % n) + n) % n;
+const pad = (n) => String(n).padStart(2, '0');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (h) => { const m = Math.round(mod(h, 24) * 60) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+const parseHM = (s, d) => { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); return m ? Math.min(23, +m[1]) + Math.min(59, +m[2]) / 60 : d; };
+const HOUR = 3600e3;
+const local = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* optional */ } }
+};
+
+/* ---------- state: settings, today's log, and what has been learned ---------- */
+const newDay = (key) => ({ key, tags: {}, done: {}, later: {}, off: [], counted: {}, acts: [], stress: [], offActs: [] });
+const blank = () => ({ v: 3, wake: '07:00', bed: '22:00', nudges: false, days: 0, updated: 0,
+  day: newDay(''), actions: {}, habits: {}, hist: [], stressBy: { phase: {}, act: {} } });
+function normalize(o) {
+  const b = blank();
+  if (!o || typeof o !== 'object') return b;
+  const s = Object.assign(b, o);
+  s.day = Object.assign(blank().day, o.day || {});
+  for (const k of ['tags', 'done', 'later', 'counted']) if (!s.day[k] || typeof s.day[k] !== 'object') s.day[k] = {};
+  for (const k of ['off', 'acts', 'stress', 'offActs']) if (!Array.isArray(s.day[k])) s.day[k] = [];
+  if (!Array.isArray(s.hist)) s.hist = [];
+  if (!s.stressBy || typeof s.stressBy !== 'object') s.stressBy = {};
+  if (!s.stressBy.phase) s.stressBy.phase = {};
+  if (!s.stressBy.act) s.stressBy.act = {};
+  if (!s.actions || typeof s.actions !== 'object') s.actions = {};
+  if (!s.habits || typeof s.habits !== 'object') s.habits = {};
+  return s;
+}
+let S = (() => {
+  try {
+    const raw = local.get('ebb.state');
+    if (raw) return normalize(JSON.parse(raw));
+  } catch (e) { /* fall through */ }
+  const s = blank();
+  s.wake = local.get('ebb.wake') || s.wake;   // carried over from the first version
+  s.bed = local.get('ebb.bed') || s.bed;
+  return s;
+})();
+const wakeH = () => parseHM(S.wake, 7);
+const bedH = () => parseHM(S.bed, 22);
+
+let preview = null;                 // clock hours, or null for the real time
+const previewTags = new Set();      // tags tapped while previewing; never recorded
+let pendingRate = null;             // { id, at }
+let lastKey = '';
+let lastTop = '';
+let stopPacer = null;
+let firstCurve = true;
+let resetArmed = 0;
+
+/* remote storage (the person's own private space in the artifact's database), when available */
+let remoteRef = null, remoteBusy = false, remoteDirty = false, saveTimer = 0;
+function save() {
+  S.updated = Date.now();
+  local.set('ebb.state', JSON.stringify(S));
+  if (!remoteRef) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(pushRemote, 1200);
+}
+async function pushRemote() {
+  if (!remoteRef) return;
+  if (remoteBusy) { remoteDirty = true; return; }
+  remoteBusy = true;
+  try { await remoteRef.set(JSON.parse(JSON.stringify(S))); } catch (e) { /* stays local; next change retries */ }
+  remoteBusy = false;
+  if (remoteDirty) { remoteDirty = false; pushRemote(); }
+}
+async function pullRemote() {
+  if (!remoteRef || remoteBusy) return;
+  try {
+    const snap = await remoteRef.get();
+    if (snap && snap.exists) {
+      const r = snap.data();
+      if (r && (r.updated || 0) > (S.updated || 0)) {
+        S = normalize(JSON.parse(JSON.stringify(r)));
+        local.set('ebb.state', JSON.stringify(S));
+        syncInputs(); render(true);
+      }
+    }
+  } catch (e) { /* offline: the local copy carries on */ }
+}
+
+/* ---------- the day ---------- */
+function dayKeyOf(d) {
+  const x = new Date(d.getTime() - mod(wakeH() - 3, 24) * HOUR);   // a "day" starts three hours before waking
+  return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate());
+}
+function weekdayOf(key) {
+  const m = /^(\d+)-(\d+)-(\d+)$/.exec(key || '');
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]).getDay() : new Date().getDay();
+}
+function rollDay(d) {
+  const k = dayKeyOf(d);
+  if (S.day.key === k) return;
+  // Yesterday's plan goes into history: this is what "your usual Friday" is learned from.
+  if (S.day.key && S.day.acts.length && !S.hist.some((h) => h.k === S.day.key)) {
+    S.hist.push({ k: S.day.key, wd: weekdayOf(S.day.key), acts: S.day.acts.map((a) => ({ type: a.type, s: a.s, e: a.e })) });
+    if (S.hist.length > 42) S.hist = S.hist.slice(-42);
+  }
+  S.day = newDay(k);
+}
+function touchDay() { if (!S.day.used) { S.day.used = 1; S.days = (S.days || 0) + 1; } }
+
+// How long a logged thing keeps counting, in hours.
+const LIFE = { caffeine: 5, hungry: 3, dry: 3, alcohol: 24, workout: 24, sitting: 2, screen: 2, phone: 2, email: 3, outside: 5, alone: 6,
+  deadline: 24, judged: 24, conflict: 6, sleptBadly: 24, wired: 2, flat: 2 };
+const GUESSABLE = ['sitting', 'screen', 'phone', 'email', 'alone', 'deadline', 'caffeine'];
+const ONCE = ['light', 'lamp', 'train', 'shower', 'todo', 'nap', 'choc', 'eat', 'shutdown'];
+
+function activeTags(nowMs, phaseKey) {
+  const m = new Map();
+  if (preview !== null) { for (const t of previewTags) m.set(t, 1); return m; }
+  for (const [t, ts] of Object.entries(S.day.tags)) if (nowMs - ts < (LIFE[t] || 3) * HOUR && nowMs >= ts - 60e3) m.set(t, 1);
+  const h = S.habits[phaseKey];
+  if (h && h.n >= 4) {
+    for (const t of GUESSABLE) {
+      if (m.has(t) || S.day.off.includes(t)) continue;
+      if ((h.t[t] || 0) / h.n >= 0.6) m.set(t, 0.5);          // your usual pattern counts at half weight
+    }
+  }
+  return m;
+}
+function logTag(tag, phaseKey) {
+  S.day.tags[tag] = Date.now();
+  S.day.off = S.day.off.filter((t) => t !== tag);
+  const h = S.habits[phaseKey] || (S.habits[phaseKey] = { n: 0, t: {} });
+  const c = S.day.counted[phaseKey] || (S.day.counted[phaseKey] = {});
+  if (!c._) { c._ = 1; h.n++; }
+  if (!c[tag]) { c[tag] = 1; h.t[tag] = (h.t[tag] || 0) + 1; }
+  touchDay();
+}
+function unlogTag(tag, phaseKey) {
+  delete S.day.tags[tag];
+  if (!S.day.off.includes(tag)) S.day.off.push(tag);
+  const h = S.habits[phaseKey], c = S.day.counted[phaseKey];
+  if (h && c && c[tag]) { delete c[tag]; h.t[tag] = Math.max(0, (h.t[tag] || 1) - 1); }
+}
+
+/* ---------- the day plan: timed activities ---------- */
+const ACT = {
+  workout: { label: 'Workout', chip: 'Workout', dur: 1.5, load: 'hard' },
+  event: { label: 'Interview, exam or presentation', chip: 'Interview or exam', dur: 1, load: 'hard' },
+  deep: { label: 'Deep work or study', chip: 'Deep work', dur: 2, load: 'work' },
+  meet: { label: 'Meetings or calls', chip: 'Meetings', dur: 1, load: 'work' },
+  commute: { label: 'Commute or travel', chip: 'Commute', dur: 0.75, load: 'work' },
+  social: { label: 'Time with people', chip: 'With people', dur: 2, load: 'rest' },
+  meal: { label: 'Meal', chip: 'Meal', dur: 0.5, load: 'rest' },
+  outdoors: { label: 'Walk or time outside', chip: 'Outside', dur: 0.5, load: 'rest' },
+  rest: { label: 'Nap or rest', chip: 'Rest', dur: 0.5, load: 'rest' },
+  tough: { label: 'Something stressful', chip: 'Something stressful', dur: 1, load: 'hard' }
+};
+const actLabel = (a) => a.name || ACT[a.type].label;
+const ACT_WORDS = [
+  ['event', /\b(interviews?|presentations?|exams?|pitch|viva|assessment|test|talk|defen[cs]e)\b/],
+  ['workout', /\b(gym|workout|work out|run|running|training|lift(ing)?|hiit|spin|swim(ming)?|football|climb(ing)?|crossfit|squash|tennis|cycling|ride|sport)\b/],
+  ['meet', /\b(meetings?|calls?|zoom|seminar|lecture|class|stand-?up|supervision)\b/],
+  ['social', /\b(friends?|party|date|family|pub|drinks|dinner with|lunch with|hang ?out)\b/],
+  ['meal', /\b(breakfast|lunch|dinner|meal|brunch)\b/],
+  ['deep', /\b(deep work|work|study(ing)?|thesis|writing|coding|library|focus|revision|revise|reading)\b/],
+  ['commute', /\b(commute|train|tube|drive|driving|flight|travel|bus)\b/],
+  ['outdoors', /\b(walk|hike|park|outside|garden)\b/],
+  ['rest', /\b(nap|rest|siesta|break)\b/]
+];
+const LEVELS = ['calm', 'fine', 'tense', 'stressed', 'overloaded'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const r5 = (h) => Math.round(h * 12) / 12;
+const dayStart = () => mod(wakeH() - 3, 24);
+const normH = (h) => { h = mod(h, 24); return h < dayStart() ? h + 24 : h; };   // hours on today's own clock, so 01:00 tonight sorts after 23:00
+const span2 = (a) => `${fmt(a.s)} to ${fmt(a.e)}`;
+
+function addAct(type, s, e, name) {
+  s = normH(s); e = normH(e);
+  if (e <= s) e += 24;
+  if (e - s > 12) e = s + ACT[type].dur;
+  const clash = S.day.acts.find((a) => a.type === type && a.s < e && s < a.e);
+  if (clash && type !== 'tough') { clash.s = s; clash.e = e; }
+  else { const a = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), type, s, e }; if (name) a.name = name; S.day.acts.push(a); }
+  S.day.acts.sort((a, b) => a.s - b.s);
+  touchDay();
+}
+
+// What you usually do: same weekday first, then any day.
+function typical(type, wd) {
+  const pick = (list) => list.map((h) => h.acts.find((a) => a.type === type)).filter(Boolean);
+  const all = S.hist.slice(-14);
+  let xs = pick(S.hist.filter((h) => h.wd === wd).slice(-6));
+  if (xs.length < 2) { xs = pick(all); if (xs.length < 3 || xs.length / all.length < 0.5) return null; }
+  const med = (v) => v.slice().sort((a, b) => a - b)[Math.floor(v.length / 2)];
+  const s = r5(med(xs.map((a) => a.s))), d = Math.max(0.25, r5(med(xs.map((a) => a.e - a.s))));
+  return { type, s, e: s + d };
+}
+function usualToday() {
+  const wd = weekdayOf(S.day.key);
+  return Object.keys(ACT).map((t) => typical(t, wd))
+    .filter((u) => u && !S.day.acts.some((a) => a.type === u.type) && !S.day.offActs.includes(u.type))
+    .sort((a, b) => a.s - b.s).slice(0, 4);
+}
+function defaultTimes(type, t) {
+  const xs = S.hist.map((h) => h.acts.find((a) => a.type === type)).filter(Boolean);
+  const med = (v) => v.slice().sort((a, b) => a - b)[Math.floor(v.length / 2)];
+  const s = xs.length ? r5(med(xs.map((a) => a.s))) : Math.ceil(t * 4) / 4;
+  const d = xs.length ? Math.max(0.25, r5(med(xs.map((a) => a.e - a.s)))) : ACT[type].dur;
+  return { s, e: s + d };
+}
+
+// "workout 10-12", "gym 10am to 12", "interview at 3pm", "meeting 14:00-15:30"
+const TIME = '(\\d{1,2})(?:[:.](\\d{2}))?\\s*(am|pm)?';
+const RANGE_RE = new RegExp('\\b' + TIME + '\\s*(?:-|to|until|till)\\s*' + TIME + '(?![\\d:])');
+const AT_RE = new RegExp('\\b(?:at|from)\\s+' + TIME + '(?![\\d:])|\\b(\\d{1,2})[:.](\\d{2})\\s*(am|pm)?|\\b(\\d{1,2})\\s*(am|pm)\\b');
+function clock(h, m, ap, mode) {
+  h = +h; m = +(m || 0);
+  if (h > 24 || m > 59) return null;
+  if (ap === 'pm' && h < 12) h += 12;
+  else if (ap === 'am' && h === 12) h = 0;
+  else if (!ap && mode === 'pm' && h < 12) h += 12;
+  else if (!ap && mode === 'guess' && h >= 1 && h <= 6) h += 12;     // "6-7" with no am or pm means the evening
+  return h + m / 60;
+}
+function parseActs(text) {
+  const acts = [], rest = [];
+  for (const seg of text.split(/[,;\n]|\band\b|\bthen\b/)) {
+    const str = seg.trim();
+    if (!str) continue;
+    const known = (ACT_WORDS.find(([, re]) => re.test(str)) || [])[0];
+    // anything else with a time on it ("dentist 4pm") is kept under its own name
+    const custom = !known && !Object.values(WORDS).some((re) => re.test(str)) && (RANGE_RE.test(str) || AT_RE.test(str));
+    const type = known || (custom ? 'tough' : undefined);
+    let m, a = null, b = null, name = '';
+    if (custom) { name = str.replace(RANGE_RE, ' ').replace(AT_RE, ' ').replace(/\b(at|from|to|until|till)\b/g, ' ').replace(/[^a-z0-9' -]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40); name = name ? name[0].toUpperCase() + name.slice(1) : ''; }
+    if (type && (m = RANGE_RE.exec(str))) {
+      const evening = !m[3] && !m[6] && /dinner|pub|drinks|party|evening|tonight/.test(str) && +m[1] < 12;
+      const mode1 = m[3] ? '' : (m[6] === 'pm' && +m[1] < +m[4]) || evening ? 'pm' : m[6] ? 'asis' : 'guess';
+      a = clock(m[1], m[2], m[3], mode1);
+      b = clock(m[4], m[5], m[6], evening ? 'pm' : 'guess');
+      if (a !== null && b !== null && b <= a) b += (b + 12 > a && b + 12 <= 24) ? 12 : 24;
+    } else if (type && (m = AT_RE.exec(str))) {
+      a = clock(m[1] || m[4] || m[7], m[2] || m[5], m[3] || m[6] || m[8], 'guess');
+      if (a !== null) b = a + defaultTimes(type, a).e - defaultTimes(type, a).s;
+    }
+    if (a !== null && b !== null) acts.push({ type, s: a, e: b, name }); else rest.push(str);
+  }
+  return { acts, rest: rest.join(', ') };
+}
+
+// What the plan and the latest stress rating mean for this moment.
+function applyPlan(ctx) {
+  const f = ctx.flags = { cur: null, next: null, preEvent: Infinity, hints: [] };
+  const tn = ctx.tn = normH(ctx.t), tags = ctx.tags;
+  const set = (t, w) => tags.set(t, Math.max(tags.get(t) || 0, w));
+  const acts = S.day.acts.slice().sort((a, b) => a.s - b.s);
+  const bedN = normH(bedH());
+  for (const a of acts) {
+    const before = (a.s - tn) * 60, after = (tn - a.e) * 60, during = tn >= a.s && tn < a.e, dur = (a.e - a.s) * 60;
+    if (during && (!f.cur || ACT[a.type].load === 'hard')) f.cur = a;
+    const sa = S.stressBy.act[a.type];
+    if (after < 0 && sa && sa.n >= 3 && sa.sum / sa.n >= 3.5 && !f.hints.some((h) => h.own)) f.hints.push({ own: 1, title: `After ${actLabel(a).toLowerCase()} you are usually around ${Math.round(sa.sum / sa.n * 10) / 10} of 5. Keep ten minutes free for yourself straight after.`, why: 'This one comes from your own ratings during and after this kind of activity.', src: [] });
+    if (before > 0 && !f.next) f.next = a;
+    if (a.type === 'workout') {
+      if (during || (after >= 0 && after < 300)) set('workout', 1);
+      if (during || (before > 0 && before < 480)) set('trainPlanned', 1);
+      if (a.e > bedN - 1 && a.e > tn && a.s < bedN) f.hints.push({ title: `Your workout ends at ${fmt(a.e)}, within an hour of bed. Keep the last part easy or move it earlier.`, why: 'Evening exercise is fine for sleep, except vigorous sessions that end within an hour of bedtime.', src: ['stutz'] });
+    } else if (a.type === 'event') {
+      if (before > 0 && before <= 180) { set('judged', 1); f.preEvent = Math.min(f.preEvent, before); }
+      if (before > 0 && before <= 30) set('preNow', 1);
+      if (during) set('judged', 1);
+      if (after >= 0 && after <= 90) { set('judged', 1); set('postEvent', 1); }
+      if (after < 60) f.hints.push({ title: `Keep ${fmt(a.e)} to ${fmt(a.e + 1)} light. Nothing demanding straight after.`, why: 'After a judged performance cortisol keeps climbing and peaks about 20 minutes after it ends, so the come-down takes most of an hour.', src: ['tsst'] });
+      const w = acts.find((x) => x.type === 'workout' && x.e <= a.s && a.s - x.e <= 2);
+      if (w && after < 0) f.hints.push({ title: 'Good order: training shortly before it takes the edge off.', why: 'In a University of British Columbia study, vigorous exercise 45 minutes before a stress test cut the cortisol response to it by about a quarter compared with light exercise.', src: ['ubc'] });
+    } else if (a.type === 'deep' || a.type === 'meet') {
+      if (during || after >= 0) set('workedToday', 1);
+      if (during && (tn - a.s) * 60 >= 50) { set('sitting', 1); set('needBreak', 1); if (a.type === 'deep') set('screen', 1); }
+      if (during && a.type === 'deep') set('inWork', 1);
+      if (after >= 0 && after <= 30 && dur >= 90) { set('needBreak', 1); set('sitting', 1); }
+    } else if (a.type === 'tough') {
+      if (before > 0 && before <= 60) set('preTough', 1);
+      if (after >= 0 && after <= 60) set('postEvent', 1);
+    } else if (a.type === 'commute') { if (during) set('commute', 1); }
+    else if (a.type === 'social') { if (during || (after >= 0 && after < 180)) tags.delete('alone'); }
+    else if (a.type === 'meal') { if (during || (after >= 0 && after < 180)) tags.delete('hungry'); }
+    else if (a.type === 'outdoors') { if (during || (after >= 0 && after < 300)) set('outside', 1); }
+  }
+  const loaded = acts.filter((a) => ACT[a.type].load !== 'rest');
+  for (let i = 1; i < loaded.length; i++) {
+    const p = loaded[i - 1], q = loaded[i];
+    if (q.s - p.e < 10 / 60 && q.e - p.s >= 2 && q.e > tn) {
+      f.hints.push({ title: `Leave ten minutes between ${ACT[p.type].chip.toLowerCase()} and ${ACT[q.type].chip.toLowerCase()} at ${fmt(q.s)}.`, why: 'Breaks of ten minutes or less reliably reduce fatigue and lift energy in a meta-analysis of 22 study samples. In a small Microsoft lab study, a stress marker in brain activity built up across back-to-back meetings and reset when people took ten-minute breaks.', src: ['albulescu', 'microsoft'] });
+      break;
+    }
+  }
+  f.hints = f.hints.slice(0, 3);
+  // how you say you feel
+  const last = S.day.stress[S.day.stress.length - 1];
+  if (ctx.record && last && ctx.nowMs - last.t < 90 * 60e3 && ctx.nowMs >= last.t - 60e3) {
+    f.stress = last.v;
+    if (last.v >= 4) set('wired', 1);
+    if (last.v >= 5) set('acute', 1);
+  } else {
+    const sp = S.stressBy.phase[ctx.ph.key];
+    const hot = (sp && sp.n >= 4 && sp.sum / sp.n >= 3.5) || (f.cur && (() => { const sa = S.stressBy.act[f.cur.type]; return sa && sa.n >= 3 && sa.sum / sa.n >= 3.5; })());
+    if (hot && !S.day.off.includes('wired')) set('wired', 0.5);       // this time of day, or this kind of activity, usually runs hot for you
+  }
+}
+function planBump(tn) {
+  let b = 0;
+  for (const a of S.day.acts) {
+    const during = tn >= a.s && tn < a.e, after = tn - a.e;
+    if (a.type === 'workout') b += during ? 22 : (after >= 0 && after < 1 ? 22 * (1 - after) : 0);
+    else if (a.type === 'event') b += (tn >= a.s - 0.25 && tn < a.e + 0.33) ? 30 : (after >= 0.33 && after < 1.33 ? 30 * (1.33 - after) : 0);
+    else if (a.type === 'tough') b += during ? 15 : (after >= 0 && after < 1 ? 15 * (1 - after) : 0);
+    else if (ACT[a.type].load === 'work') b += during ? 6 : 0;
+    else if (a.type === 'outdoors') b -= during ? 8 : 0;
+    else if (a.type !== 'meal') b -= during ? 4 : 0;
+  }
+  return b;
+}
+function logStress(v) {
+  const ctx = context();
+  const a = S.day.acts.find((x) => ctx.tn >= x.s && ctx.tn < x.e + 1);
+  const entry = { t: Date.now(), v, p: ctx.ph.key, a: a ? a.type : '' };
+  S.day.stress.push(entry);
+  const bump = (o, k) => { const e = o[k] || (o[k] = { n: 0, sum: 0 }); e.n++; e.sum += v; };
+  bump(S.stressBy.phase, entry.p);
+  if (entry.a) bump(S.stressBy.act, entry.a);
+  touchDay();
+}
+function undoStress() {
+  const e = S.day.stress.pop();
+  if (!e) return;
+  const drop = (o, k) => { if (o[k]) { o[k].n = Math.max(0, o[k].n - 1); o[k].sum = Math.max(0, o[k].sum - e.v); } };
+  drop(S.stressBy.phase, e.p);
+  if (e.a) drop(S.stressBy.act, e.a);
+}
+
+/* ---------- the typical cortisol day ---------- */
+const KEY = [[0, 68], [0.6, 100], [1.5, 80], [3, 60], [5, 46], [7, 37], [9, 29], [11, 22], [13, 16], [15, 11], [17, 8], [18.5, 8], [20, 14], [21.5, 28], [23, 50], [24, 68]];
+const CURVE = (() => {
+  const n = 240, raw = [];
+  for (let i = 0; i < n; i++) {
+    const h = i / 10; let k = 0;
+    while (KEY[k + 1][0] < h) k++;
+    const [h0, v0] = KEY[k], [h1, v1] = KEY[k + 1];
+    raw.push(v0 + (v1 - v0) * (h - h0) / (h1 - h0));
+  }
+  let cur = raw;
+  for (let pass = 0; pass < 2; pass++) cur = cur.map((_, i) => { let s = 0; for (let d = -3; d <= 3; d++) s += cur[mod(i + d, n)]; return s / 7; });
+  const max = Math.max(...cur);
+  return cur.map((v) => v * 100 / max);
+})();
+const levelAt = (hSinceWake) => { const x = mod(hSinceWake, 24) * 10, i = Math.floor(x), f = x - i; return CURVE[i % 240] * (1 - f) + CURVE[(i + 1) % 240] * f; };
+
+function sun(date) {
+  const start = new Date(date.getFullYear(), 0, 0);
+  const N = Math.floor((date - start) / 864e5);
+  const rad = Math.PI / 180, lat = 51.5 * rad;
+  const decl = -23.44 * rad * Math.cos(2 * Math.PI * (N + 10) / 365);
+  const cosH = (Math.sin(-0.833 * rad) - Math.sin(lat) * Math.sin(decl)) / (Math.cos(lat) * Math.cos(decl));
+  const half = Math.acos(Math.max(-1, Math.min(1, cosH))) / rad / 15;
+  const B = 2 * Math.PI * (N - 81) / 364;
+  const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+  const jan = new Date(date.getFullYear(), 0, 1).getTimezoneOffset();
+  const jul = new Date(date.getFullYear(), 6, 1).getTimezoneOffset();
+  const dst = date.getTimezoneOffset() < Math.max(jan, jul) ? 1 : 0;
+  const noon = 12 - eot / 60 + dst;
+  return { rise: noon - half, set: noon + half };
+}
+
+function phaseAt(t) {
+  const wake = wakeH(), bed = bedH();
+  const D = mod(bed - wake, 24) || 15;
+  const h = mod(t - wake, 24);
+  const toBed = D - h;
+  let key;
+  if (h >= D) key = (24 - h) <= 2.5 ? 'predawn' : (h - D < 3 ? 'late' : 'deepnight');
+  else if (h < 1) key = 'surge';
+  else if (toBed <= 2) key = 'winddown';
+  else if (toBed <= 5) key = 'evening';
+  else if (h < 4) key = 'morning';
+  else if (h < 7) key = 'midday';
+  else key = 'afternoon';
+  return { key, h, toBed, D, night: key === 'late' || key === 'deepnight' || key === 'predawn' };
+}
+const PHASE = {
+  surge: ['The morning peak.', 'Cortisol is at its daily high. Feeling keyed up is normal and passes.'],
+  morning: ['High and falling.', 'Cortisol is still high. This is the best window for hard work and training.'],
+  midday: ['Settling to the middle.', 'Cortisol is at about half its peak. Stress now comes from the day itself.'],
+  afternoon: ['The afternoon low.', 'Cortisol is low and energy dips. A break outside beats another coffee.'],
+  evening: ['Coming down.', 'Cortisol is heading to its daily low. Finish demanding things, then slow down.'],
+  winddown: ['The last two hours.', 'Bed is close. Light, caffeine, alcohol and open loops keep cortisol up.'],
+  late: ['Past bedtime.', 'Cortisol is near its low, which lets sleep come. Do one thing, then put the screen away.'],
+  deepnight: ['The quiet hours.', 'Cortisol is at or near its lowest. Being awake does not mean something is wrong.'],
+  predawn: ['Before dawn.', 'Cortisol is rising toward morning. Light sleep and early waking are common now.']
+};
+const PHASE_WORD = { surge: 'right after waking', morning: 'in the morning', midday: 'around midday', afternoon: 'in the afternoon', evening: 'in the evening', winddown: 'before bed', late: 'late at night', deepnight: 'in the night', predawn: 'before dawn' };
+
+/* ---------- sources ---------- */
+const SRC = {
+  car: ['Stalder et al. 2025, Endocrine Reviews (the cortisol awakening response)', 'https://academic.oup.com/edrv/article/46/1/43/7739741'],
+  bowles: ['Bowles et al. 2022, Frontiers in Neuroscience (body clock and the morning surge)', 'https://pubmed.ncbi.nlm.nih.gov/36408390/'],
+  debate: ['"Awakening not associated with an increased rate of cortisol secretion", 2025', 'https://pmc.ncbi.nlm.nih.gov/articles/pmid/39809311'],
+  balban: ['Balban et al. 2023, Cell Reports Medicine', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947'],
+  stanford: ['Stanford Medicine on cyclic sighing, 2023', 'https://med.stanford.edu/news/insights/2023/02/cyclic-sighing-can-help-breathe-away-anxiety.html'],
+  hunter: ['Hunter et al. 2019, Frontiers in Psychology', 'https://doi.org/10.3389/fpsyg.2019.00722'],
+  hill: ['Hill et al. 2008, Journal of Endocrinological Investigation', 'https://pubmed.ncbi.nlm.nih.gov/18787373/'],
+  stutz: ['Stutz et al. 2019, Sports Medicine', 'https://pubmed.ncbi.nlm.nih.gov/30374942/'],
+  kushlev: ['Kushlev & Dunn 2015, Computers in Human Behavior', 'https://doi.org/10.1016/j.chb.2014.11.005'],
+  dk: ['Dickerson & Kemeny 2004, Psychological Bulletin', 'https://pubmed.ncbi.nlm.nih.gov/15122924/'],
+  d2008: ['Dickerson et al. 2008, Health Psychology', 'https://sanlab.psych.ucla.edu/wp-content/uploads/sites/31/2016/03/Dickerson_2008_HealthPsych.pdf'],
+  pawlow: ['Pawlow & Jones 2002, Biological Psychology', 'https://pubmed.ncbi.nlm.nih.gov/12100842/'],
+  pascoe: ['Pascoe et al. 2017, Psychoneuroendocrinology', 'https://pubmed.ncbi.nlm.nih.gov/28963884/'],
+  hagh: ['Haghayegh et al. 2019, Sleep Medicine Reviews', 'https://pubmed.ncbi.nlm.nih.gov/31102877/'],
+  scullin: ['Scullin et al. 2018, Journal of Experimental Psychology: General', 'https://pubmed.ncbi.nlm.nih.gov/29058942/'],
+  chang: ['Chang et al. 2015, PNAS', 'https://pubmed.ncbi.nlm.nih.gov/25535358/'],
+  faraut: ['Faraut et al. 2015, Journal of Clinical Endocrinology & Metabolism', 'https://pubmed.ncbi.nlm.nih.gov/25668196/'],
+  lep01: ['Leproult et al. 2001, Journal of Clinical Endocrinology & Metabolism', 'https://pubmed.ncbi.nlm.nih.gov/11231993/'],
+  gabel: ['Gabel et al. 2013, Chronobiology International', 'https://pubmed.ncbi.nlm.nih.gov/23841684/'],
+  lep97: ['Leproult et al. 1997, Sleep', 'https://pubmed.ncbi.nlm.nih.gov/9415946/'],
+  lov05: ['Lovallo et al. 2005, Psychosomatic Medicine', 'https://pubmed.ncbi.nlm.nih.gov/16204431/'],
+  lov06: ['Lovallo et al. 2006, Pharmacology Biochemistry and Behavior', 'https://pubmed.ncbi.nlm.nih.gov/16631247/'],
+  drake: ['Drake et al. 2013, Journal of Clinical Sleep Medicine', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3805807'],
+  ebrahim: ['Ebrahim et al. 2013, Alcoholism: Clinical and Experimental Research', 'https://pubmed.ncbi.nlm.nih.gov/23347102/'],
+  kashi: ['Kashi et al. 2025, Journal of Applied Physiology', 'https://researchonline.ljmu.ac.uk/id/eprint/27131/'],
+  berding: ['Berding et al. 2022, Molecular Psychiatry', 'https://pubmed.ncbi.nlm.nih.gov/36289300/'],
+  steptoe: ['Steptoe et al. 2007, Psychopharmacology', 'https://pubmed.ncbi.nlm.nih.gov/17013636/'],
+  tomiyama: ['Tomiyama et al. 2010, Psychosomatic Medicine', 'https://pubmed.ncbi.nlm.nih.gov/20368473/'],
+  witbracht: ['Witbracht et al. 2015, Physiology & Behavior', 'https://pubmed.ncbi.nlm.nih.gov/25545767/'],
+  chung: ['Chung et al. 2020, survey of meal timing and sleep in students', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7215804'],
+  wirtz: ['Wirtz et al. 2014, Journal of the American College of Cardiology', 'https://acc.org/Latest-in-Cardiology/Articles/2014/05/20/13/48/JACC-in-a-Flash-Dark-Chocolate'],
+  dreis: ['Dreisoerner et al. 2021, Comprehensive Psychoneuroendocrinology', 'https://pubmed.ncbi.nlm.nih.gov/35757667/'],
+  pendry: ['Pendry & Vandagriff 2019, AERA Open', 'https://doi.org/10.1177/2332858419852592'],
+  dewitte: ['de Witte et al. 2020, Health Psychology Review', 'https://pubmed.ncbi.nlm.nih.gov/31167611/'],
+  kramer: ['Kramer & Leitao 2023, PLOS One', 'https://pubmed.ncbi.nlm.nih.gov/37220157/'],
+  richer: ['Richer et al. 2022, Scientific Reports', 'https://doi.org/10.1038/s41598-022-23222-9'],
+  vdberg: ['Van den Berg & Custers 2011, Journal of Health Psychology', 'https://research.rug.nl/en/publications/gardening-promotes-neuroendocrine-and-affective-restoration-from-/'],
+  elo: ['Elo et al. 2003, Scandinavian Journal of Work, Environment & Health', 'https://doi.org/10.5271/sjweh.752'],
+  campbell: ['Campbell & Ehlert 2012, Psychoneuroendocrinology', 'https://folia.unifr.ch/global/documents/211870'],
+  tsst: ['TU Dresden on the Trier Social Stress Test', 'https://tu-dresden.de/mn/psychologie/ifap/biopsychologie/forschung/forschungsfelder/trier-social-stress-test'],
+  brooks: ['Brooks 2014, Journal of Experimental Psychology: General', 'https://pubmed.ncbi.nlm.nih.gov/24364682/'],
+  albulescu: ['Albulescu et al. 2022, PLOS One', 'https://pubmed.ncbi.nlm.nih.gov/36044424/'],
+  wendsche: ['Wendsche & Lohmann-Haislah 2017, Frontiers in Psychology', 'https://www.frontiersin.org/articles/10.3389/fpsyg.2016.02072/full'],
+  ubc: ['Summary of the University of British Columbia exercise and stress-test study', 'https://www.foundmyfitness.com/stories/h4m7za'],
+  mark: ['Mark, Gudith & Klocke 2008, CHI conference', 'https://doi.org/10.1145/1357054.1357072'],
+  microsoft: ['Microsoft Human Factors Lab 2021 (14 people, not peer reviewed)', 'https://www.microsoft.com/en-us/worklab/work-trend-index/brain-research'],
+  evans: ['Evans & Wener 2006, Health Psychology (reported by the APA)', 'https://www.apa.org/monitor/sep06/commutes'],
+  news: ['University of California on news exposure and stress, citing the 2013 Boston Marathon study', 'https://universityofcalifornia.edu/news/doomscrolling-again-expert-explains-why-were-wired-worry']
+};
+const cite = (keys) => keys.map((k) => `<a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}</a>`).join('; ');
+
+/* ---------- things that help ---------- */
+// steps: what to do, in order. why + ev + src: shown only on request.
+// base: score per phase. mods: score change per logged tag. needs / needsAny / off: tag conditions.
+const ACTIONS = [
+  { id: 'dim', title: 'Lights low, screens away', mins: 'from now', ev: 'Lab study, 12 adults.',
+    steps: (c) => c.ph.night
+      ? ['Read the next item on this list, then put the phone face down, out of reach.', 'Switch off the overhead lights. One dim lamp is enough.', 'If you want to read, use a printed page.']
+      : ['Dim the room lights now.', 'Put the phone on charge, out of reach of the bed.', 'Read something printed, or do the next item on this list.'],
+    why: 'Reading on a lit screen before bed, compared with a printed book, suppressed melatonin, delayed the body clock, lengthened the time to fall asleep and reduced alertness the next morning.',
+    src: ['chang'], base: { evening: 20, winddown: 85, late: 95, deepnight: 90, predawn: 60 }, mods: { screen: 15, phone: 20, sleptBadly: 10, alcohol: 5 } },
+
+  { id: 'light', title: 'Get outside into daylight', mins: '10 min', ev: 'Two lab studies.', daylight: 0.25,
+    steps: () => ['Go outside now, even if it is overcast.', 'Stay about ten minutes. A walk to get coffee counts.', 'Keep the phone in your pocket.'],
+    why: 'Bright light in the early morning lifts cortisol at the time it is meant to be high, and morning light improved mood and well-being after short nights in a controlled study.',
+    src: ['lep01', 'gabel'], base: { surge: 85, morning: 65, midday: 30 }, mods: { outside: -70, flat: 20, sleptBadly: 15, screen: 10, sitting: 10 } },
+
+  { id: 'lamp', title: 'Turn the lights up, then step outside once it is light', mins: '2 min', ev: 'Two lab studies.', darkOnly: true,
+    steps: (c) => ['Switch on the brightest lights you have.', `Go outside for ten minutes after about ${fmt(c.sun.rise + 0.25)}.`],
+    why: 'Bright light in the early morning lifts cortisol at the time it is meant to be high, and morning light improved mood and well-being after short nights in a controlled study.',
+    src: ['lep01', 'gabel'], base: { surge: 80, morning: 60 }, mods: { flat: 20, sleptBadly: 15 } },
+
+  { id: 'nature', title: 'Twenty minutes somewhere green, phone away', mins: '20 to 30 min', ev: 'Field study, 36 city dwellers, eight weeks.', daylight: 0.4,
+    steps: () => ['Walk to the nearest park, garden or tree-lined street.', 'Stay 20 to 30 minutes. Sit or stroll, no workout.', 'Phone stays in your pocket: no calls, no scrolling.'],
+    why: 'Time in nature lowered salivary cortisol by about 21% per hour beyond its normal daytime fall. The return per minute was best at 20 to 30 minutes.',
+    src: ['hunter'], base: { surge: 20, morning: 45, midday: 75, afternoon: 80, evening: 50 }, mods: { outside: -40, screen: 20, phone: 25, sitting: 15, deadline: 10, judged: 10, email: 10, postEvent: 25, needBreak: 10, preNow: -50 } },
+
+  { id: 'sigh', title: 'Five minutes of slow sighing', mins: '5 min', ev: 'Randomised trial, 108 adults, one month.', pacer: true,
+    steps: (c) => (c.ph.night ? ['Close your eyes. There is nothing to watch.'] : []).concat(['Breathe in through your nose.', 'Add a second, short sip of air on top.', 'Let it all out slowly through your mouth.', 'Repeat at an easy pace for about five minutes.']),
+    why: 'Five minutes a day of this exhale-weighted breathing improved mood more than mindfulness meditation and lowered resting breathing rate. Long exhales engage the calming branch of the nervous system and slow the heart.',
+    src: ['balban', 'stanford'], base: { surge: 45, morning: 50, midday: 60, afternoon: 55, evening: 60, winddown: 70, late: 80, deepnight: 85, predawn: 80 }, mods: { wired: 40, judged: 30, conflict: 25, deadline: 15, caffeine: 10, acute: 15, commute: 5, preNow: 5, preTough: 25 } },
+
+  { id: 'batch', title: (c) => c.ph.key === 'surge' ? 'Keep the inbox closed for the first hour' : 'Close the inbox until a set time', mins: '1 min', ev: 'Two-week experiment, 124 adults.',
+    steps: () => ['Decide the next time you will check email and messages.', 'Turn notifications off until then.', 'Close the inbox tab or app.'],
+    why: 'Limiting email to three checks a day lowered daily stress compared with checking freely.',
+    src: ['kushlev'], base: { surge: 50, morning: 55, midday: 55, afternoon: 45, evening: 40, winddown: 45 }, mods: { email: 35, deadline: 20, screen: 10, phone: 15, inWork: 25, preNow: -40 } },
+
+  { id: 'train', title: 'Train now, if you plan to today', mins: '30 min or more', ev: 'Lab study plus a meta-analysis of 23 studies.',
+    steps: (c) => ['Do the gym session or run you planned.', c.ph.key === 'evening' ? 'Finish the hard part at least an hour before bed.' : 'This is a good slot: cortisol is naturally higher now.'],
+    why: 'Effort above roughly 60% of maximum raises cortisol for a while, which sits most naturally in the first half of the day. Evening exercise does not harm sleep, with one exception: vigorous sessions that end within an hour of bedtime.',
+    src: ['hill', 'stutz'], base: { surge: 15, morning: 60, midday: 45, afternoon: 50, evening: 45 }, mods: { sitting: 10, flat: 5, sleptBadly: -20, wired: -10, alcohol: -40 }, off: ['workout', 'trainPlanned', 'preNow'] },
+
+  { id: 'walk', title: 'An easy ten-minute walk', mins: '10 min', ev: 'Lab study.',
+    steps: (c) => ['Stand up and walk for ten minutes.', 'Easy pace: you should be able to talk comfortably.', c.light ? 'Go outside if you can.' : 'Indoors is fine now that it is dark.'],
+    why: 'Light effort breaks up a tense stretch without adding load: 30 minutes at 40% of maximum capacity left cortisol unchanged, while 60% and 80% raised it.',
+    src: ['hill'], base: { surge: 30, morning: 40, midday: 50, afternoon: 70, evening: 60, winddown: 35 }, mods: { sitting: 30, screen: 15, flat: 15, caffeine: 15, wired: 10, conflict: 10, workout: -25, postEvent: 25, needBreak: 25 } },
+
+  { id: 'control', title: 'Write down the next step you control', mins: '3 min', ev: 'My reasoning from a meta-analysis of 208 lab studies. Not tested on its own.',
+    steps: () => ['Write one line: what is weighing on you.', 'Under it, write the one next action that is in your hands.', 'Add when you will do it. Leave the rest on the page.'],
+    why: 'Cortisol rose most when a situation felt uncontrollable or open to other people’s judgement, and took longest to recover. Finding the controllable part targets the first of those.',
+    src: ['dk'], base: { surge: 20, morning: 40, midday: 50, afternoon: 50, evening: 45, winddown: 30 }, mods: { deadline: 40, judged: 30, conflict: 15, wired: 5, preTough: 25 } },
+
+  { id: 'talk', title: 'A few minutes with someone on your side', mins: '10 min', ev: 'Research review.',
+    steps: () => ['Call, message or sit with someone you are easy around.', 'It does not have to be about the problem.', 'Ten minutes is enough.'],
+    why: 'Being negatively judged is one of the strongest triggers of cortisol. The same line of research describes supportive company as protective.',
+    src: ['d2008', 'dk'], base: { morning: 20, midday: 40, afternoon: 40, evening: 65, winddown: 45 }, mods: { alone: 40, judged: 25, conflict: 20, deadline: 5, postEvent: 20 } },
+
+  { id: 'yoga', title: 'Fifteen minutes of gentle yoga or stretching', mins: '15 min', ev: 'Meta-analysis of 42 randomised trials.',
+    steps: () => ['Get on the floor or a mat.', 'Move slowly through stretches you know for 15 minutes.', 'Keep it easy: nothing that leaves you out of breath.'],
+    why: 'Practices built on yoga postures were associated with lower evening and waking cortisol, lower resting heart rate and lower blood pressure. Those effects were measured over weeks of practice.',
+    src: ['pascoe'], base: { surge: 30, morning: 30, midday: 25, afternoon: 40, evening: 65, winddown: 55 }, mods: { sitting: 20, screen: 5, wired: 5, workout: -10 } },
+
+  { id: 'shower', title: 'A warm shower or bath', mins: '10 min', ev: 'Meta-analysis.',
+    steps: () => ['Take a warm shower or bath for about ten minutes.', 'Comfortably warm: around 40 to 42 °C.', 'Aim to finish one to two hours before sleep.'],
+    why: 'A warm shower or bath one to two hours before bed shortened the time to fall asleep and improved sleep quality. The warmth helps core body temperature drop afterwards, which is part of how sleep starts.',
+    src: ['hagh'], base: { evening: 20, winddown: 80 }, mods: { workout: 10, sleptBadly: 10, wired: 5 } },
+
+  { id: 'todo', title: 'Write tomorrow’s list on paper', mins: '5 min', ev: 'Sleep-lab experiment, 57 adults.',
+    steps: () => ['Take pen and paper, not the phone.', 'List what needs doing tomorrow and in the next few days.', 'Be specific. Stop after five minutes and close the notebook.'],
+    why: 'People who spent five minutes writing a to-do list at bedtime fell asleep about nine minutes sooner than those who listed finished tasks. The more specific the list, the faster they fell asleep.',
+    src: ['scullin'], base: { evening: 25, winddown: 75, late: 75, deepnight: 40 }, mods: { deadline: 25, judged: 10, wired: 10 } },
+
+  { id: 'pmr', title: 'Tense and release, head to toe', mins: '10 min', ev: 'Lab study.',
+    steps: () => ['Sit or lie down.', 'Tighten one muscle group for a few seconds, then let go.', 'Work through hands, arms, face, shoulders, stomach, legs and feet.'],
+    why: 'A short session of progressive muscle relaxation left people with lower salivary cortisol, heart rate and anxiety than a control group.',
+    src: ['pawlow'], base: { morning: 15, midday: 30, afternoon: 40, evening: 55, winddown: 70, late: 70, deepnight: 75, predawn: 70 }, mods: { wired: 20, workout: 15, judged: 10, sitting: 5 } },
+
+  { id: 'nap', title: 'A short nap', mins: 'up to 30 min', ev: 'Small lab study, 11 men.',
+    steps: () => ['Lie down somewhere dark and quiet.', 'Set a gentle alarm for 30 minutes.', 'Get up when it rings, even if you only rested.'],
+    why: 'After a night cut to two hours, two 30-minute naps brought the stress hormone norepinephrine back to normal levels.',
+    src: ['faraut'], base: { midday: 5, afternoon: 5 }, needs: ['sleptBadly'], mods: { sleptBadly: 75, flat: 15, caffeine: -30 } },
+
+  { id: 'eat', title: (c) => c.ph.key === 'winddown' ? 'Eat something small' : 'Eat a proper meal first', mins: '15 min', ev: 'Three-week trial, 121 women, plus an observational study.', kind: 'food',
+    steps: (c) => c.ph.key === 'winddown'
+      ? ['Eat something small now.', 'Keep it light: a full meal this close to bed works against sleep.']
+      : ['Stop and eat a proper meal now, before anything else here.', 'Sit down for it, away from the screen.'],
+    why: 'Going without food is a stressor of its own. Cutting calories raised total daily cortisol output, and habitual breakfast skippers ran higher cortisol into mid-afternoon.',
+    src: ['tomiyama', 'witbracht'], base: { surge: 20, morning: 20, midday: 20, afternoon: 20, evening: 20, winddown: 20 }, needs: ['hungry'], mods: { hungry: 115 } },
+
+  { id: 'water', title: 'Drink a large glass of water', mins: '1 min', ev: 'Lab study, 32 adults. Groups were selected, not randomised.', kind: 'food',
+    steps: () => ['Drink a large glass of water now.', 'Keep a bottle within reach for the rest of the day.'],
+    why: 'People who habitually drank under 1.5 litres a day showed a cortisol surge about 50% larger under the same stress test than those who met the intake guidelines. The finding is about daily habit more than one glass.',
+    src: ['kashi'], base: { surge: 20, morning: 20, midday: 20, afternoon: 20, evening: 20, winddown: 15 }, needs: ['dry'], mods: { dry: 80, judged: 10, alcohol: 5 } },
+
+  { id: 'choc', title: 'Dark chocolate before the hard part', mins: '2 min', ev: 'Placebo-controlled trial, 65 men.', kind: 'food',
+    steps: () => ['Eat about 50 g of dark chocolate, 70% or darker.', 'Time it roughly two hours before the thing you are dreading.', 'Daytime only: it carries some caffeine.'],
+    why: '50 g of 72% dark chocolate eaten two hours before a mock job interview blunted the rise in cortisol and adrenaline.',
+    src: ['wirtz'], base: { morning: 55, midday: 60, afternoon: 55 }, needsAny: ['judged', 'deadline'], maxToBedOver: 6, off: ['preNow', 'postEvent'], mods: { judged: 15 } },
+
+  { id: 'tea', title: 'Make the next cup black tea', mins: '5 min', ev: 'Six-week double-blind trial, 75 men.', kind: 'food',
+    steps: () => ['Make a cup of black tea in place of your next coffee.', 'Step away from the desk while it brews.'],
+    why: 'Four cups of black tea a day, compared with a placebo matched for caffeine, left cortisol lower 50 minutes after a stressful task and people feeling more relaxed.',
+    src: ['steptoe'], base: { surge: 30, morning: 40, midday: 40 }, maxToBedOver: 8, off: ['caffeine'], mods: { flat: 10, judged: 5, dry: 5 } },
+
+  { id: 'music', title: 'Music you know well, and nothing else', mins: '10 min', ev: 'Meta-analysis of 104 randomised trials.',
+    steps: (c) => c.ph.night || c.ph.key === 'winddown'
+      ? ['Start music you know well, at low volume.', 'Put the screen face down.', 'Eyes closed for ten minutes.']
+      : ['Put on music you know well.', 'Headphones on, eyes off the screen.', 'Do nothing else for ten minutes.'],
+    why: 'Listening to music reduced both physiological and psychological measures of stress, with small to medium effects.',
+    src: ['dewitte'], base: { surge: 25, morning: 30, midday: 35, afternoon: 40, evening: 55, winddown: 60, late: 45, deepnight: 35 }, mods: { wired: 10, alone: 10, deadline: 5, conflict: 5, commute: 40 } },
+
+  { id: 'pet', title: 'Ten minutes with a dog or a cat', mins: '10 min', ev: 'Randomised trial, 249 students.', kind: 'unusual',
+    steps: () => ['Find the dog or cat.', 'Stroke it or play with it for ten minutes.', 'Give it your full attention: no phone.'],
+    why: 'Ten minutes of hands-on time with cats and dogs lowered salivary cortisol. Watching others do it, or looking at pictures, did not match it.',
+    src: ['pendry'], base: { surge: 25, morning: 38, midday: 35, afternoon: 40, evening: 45, winddown: 40 }, mods: { alone: 20, wired: 10, conflict: 10 } },
+
+  { id: 'touch', title: 'One hand on your heart, one on your belly', mins: '20 seconds', ev: 'Randomised trial, 159 adults.', kind: 'unusual',
+    steps: () => ['Put one hand on your heart and one on your belly.', 'Hold for twenty seconds. Feel the warmth and your breathing.', 'Or ask someone you trust for a twenty-second hug.'],
+    why: 'Twenty seconds of this self-soothing touch before a stress test lowered the cortisol response about as much as being hugged.',
+    src: ['dreis'], base: { surge: 30, morning: 35, midday: 40, afternoon: 40, evening: 40, winddown: 45, late: 60, deepnight: 65, predawn: 60 }, mods: { judged: 30, wired: 20, alone: 15, conflict: 15, postEvent: 10, preNow: 30, acute: 10, preTough: 20 } },
+
+  { id: 'cold', title: 'Something cold on your face', mins: '2 min', ev: 'Small randomised study, 28 adults.', kind: 'unusual',
+    steps: () => ['Wet a cloth with cold water, or take a cool pack.', 'Hold it over your forehead and cheeks for one to two minutes.', 'Skip this one if you have a heart condition.'],
+    why: 'Cold on the face triggers a reflex that slows the heart within seconds. Applying it during a stress task was followed by better recovery and a smaller cortisol response.',
+    src: ['richer'], base: { surge: 25, morning: 30, midday: 35, afternoon: 35, evening: 30 }, mods: { wired: 35, judged: 20, conflict: 15, caffeine: 10, acute: 15, preNow: 10 } },
+
+  { id: 'laugh', title: 'Ten minutes of something that makes you laugh', mins: '10 min', ev: 'Meta-analysis of eight studies, 315 people.', kind: 'unusual',
+    steps: (c) => ['Put on something that reliably makes you laugh, or call the friend who does.', c.ph.key === 'winddown' ? 'Audio only, so the screen stays out of it.' : 'Give it ten minutes.'],
+    why: 'Genuine laughter lowered cortisol compared with ordinary activity, by about a third after a single session. Most of the studies used comedy films.',
+    src: ['kramer'], base: { midday: 30, afternoon: 40, evening: 55, winddown: 30 }, mods: { flat: 15, alone: 10, deadline: 5, conflict: 5 } },
+
+  { id: 'garden', title: 'Half an hour with plants or soil', mins: '30 min', ev: 'Field experiment, 30 gardeners.', kind: 'unusual', daylight: 0.6,
+    steps: () => ['Go to your plants: garden, balcony box or pots.', 'Weed, repot or water for 30 minutes.', 'Hands busy, phone away.'],
+    why: 'After a stressful task, cortisol fell in people who gardened and in people who read indoors, and fell further after gardening, which also fully restored mood.',
+    src: ['vdberg'], base: { morning: 30, midday: 35, afternoon: 45, evening: 35 }, mods: { screen: 15, sitting: 15, phone: 10, preNow: -50 } },
+
+  { id: 'reframe', title: 'Say it out loud: \u201CI am excited\u201D', mins: '1 min', ev: 'Series of experiments with singing, public speaking and maths.',
+    steps: () => ['Notice the nerves: fast heart, tight stomach.', 'Say out loud: \u201CI am excited.\u201D', 'Do not try to calm down. Walk in with the energy.'],
+    why: 'People who relabelled pre-performance nerves as excitement performed better than people who tried to calm down. Nerves and excitement are both high-energy states, so the switch is easier than relaxing.',
+    src: ['brooks'], base: { surge: 40, morning: 40, midday: 40, afternoon: 40, evening: 40, winddown: 40 }, needs: ['preNow'], mods: { preNow: 100 } },
+
+  { id: 'shutdown', title: 'Shut work down for today', mins: '5 min', ev: 'Meta-analysis of 86 publications, 38,124 employees.',
+    steps: () => ['Write down where you stopped and the first step for tomorrow.', 'Close the laptop and put it out of sight.', 'Do something absorbing that is not work.'],
+    why: 'Switching off mentally from work in free time is linked with better recovery, and doing work tasks in the evening gets in its way.',
+    src: ['wendsche'], base: { evening: 62, winddown: 50 }, needsAny: ['workedToday', 'deadline'], mods: { deadline: 15, workedToday: 5 } }
+];
+const BY_ID = Object.fromEntries(ACTIONS.map((a) => [a.id, a]));
+const titleOf = (a, c) => typeof a.title === 'function' ? a.title(c) : a.title;
+const plainTitle = (a) => typeof a.title === 'function' ? a.title({ ph: { key: 'midday' } }) : a.title;
+
+/* ---------- what can be logged ---------- */
+const GROUPS = [
+  ['What I have been doing', [['workout', 'A hard workout'], ['sitting', 'Sitting for hours'], ['screen', 'At a screen'], ['phone', 'On my phone or the news'], ['email', 'A lot of email'], ['outside', 'Been outside'], ['alone', 'Mostly alone']]],
+  ['Food and drink', [['caffeine', 'Coffee or tea'], ['hungry', 'Not eaten in hours'], ['dry', 'Hardly drunk anything'], ['alcohol', 'Had a drink']]],
+  ['What is on me', [['deadline', 'Deadline pressure'], ['judged', 'Interview, exam or presentation'], ['conflict', 'An argument'], ['sleptBadly', 'Slept badly']]],
+  ['How I feel', [['wired', 'Wired'], ['flat', 'Flat']]]
+];
+const TAG_LABEL = Object.fromEntries(GROUPS.flatMap(([, c]) => c));
+const WORDS = {
+  caffeine: /\b(coffees?|espresso|tea|caffeine|matcha|cola|red bull|flat white|latte|cappuccino|americano|pre-?workout)\b/,
+  workout: /\b(gym|lift(ed|ing)?|workout|worked out|run|ran|running|training|trained|hiit|spin|squash|football|climb(ed|ing)?|crossfit|sprints?|swam|swim)\b/,
+  sitting: /\b(sitting|sat|desk|chair|library|sedentary)\b/,
+  screen: /\b(screen|laptop|coding|computer|monitor|zoom|spreadsheet|writing|studying|working|thesis|gaming)\b/,
+  phone: /\b(phone|scroll(ing|ed)?|instagram|tiktok|twitter|reddit|news|social media|youtube|doomscroll(ing)?|linkedin)\b/,
+  email: /\b(e-?mails?|inbox|slack|messages|whatsapp|teams|notifications)\b/,
+  outside: /\b(outside|outdoors|walk(ed)?|park|garden|hik(e|ed|ing)|sun|cycl(ed|ing)|fresh air)\b/,
+  alcohol: /\b(beers?|wine|pints?|cocktails?|alcohol|pub|whisky|gin|drinks?)\b/,
+  hungry: /\b(hungry|starving|skipped (breakfast|lunch|dinner|a meal)|not eaten|haven'?t eaten|no (breakfast|lunch|dinner|food)|fasting|fasted|empty stomach)\b/,
+  dry: /\b(thirsty|dehydrated|no water|not drunk|haven'?t drunk|hardly drunk|dry mouth)\b/,
+  alone: /\b(alone|lonely|by myself|on my own|nobody|isolated)\b/,
+  deadline: /\b(deadlines?|due|pressure|behind|overdue|too much|workload|busy|crunch|overwhelmed|swamped)\b/,
+  judged: /\b(interviews?|presentations?|exams?|pitch|review|feedback|assessment|viva|test|application|presenting|grades?)\b/,
+  conflict: /\b(argument|argued|fight|conflict|row|disagree(ment|d)?|tension|criticised|criticized)\b/,
+  sleptBadly: /\b(slept badly|bad sleep|poor sleep|no sleep|insomnia|short night|up late|jet ?lag|little sleep|barely slept|(2|3|4|5|two|three|four|five) hours)\b/,
+  wired: /\b(wired|anxious|racing|jittery|restless|on edge|tense|panicky|stressed|nervous|agitated)\b/,
+  flat: /\b(flat|sluggish|drained|exhausted|foggy|low energy|sleepy|slump|tired|worn out)\b/
+};
+
+/* ---------- learning ---------- */
+const stat = (id) => S.actions[id] || (S.actions[id] = { d: 0, h: 0, r: 0, s: 0, p: {} });
+function personal(id, phaseKey) {
+  const s = S.actions[id];
+  if (!s) return 0;
+  let b = 0;
+  if (s.r >= 1) b += 18 * (s.h / s.r - 0.5) * Math.min(1, s.r / 3);   // did it help when you rated it
+  b += Math.min(s.d || 0, 6) * 1.5;                                    // things you actually do
+  b += Math.min((s.p && s.p[phaseKey]) || 0, 4) * 1.5;                 // and do at this time of day
+  b -= Math.min(s.s || 0, 6) * 2;                                      // things you keep putting off
+  return b;
+}
+
+/* ---------- ranking ---------- */
+function rank(ctx) {
+  const on = (t) => (ctx.tags.get(t) || 0) >= 1;
+  const out = [];
+  for (const a of ACTIONS) {
+    const st = S.actions[a.id];
+    if (st && st.x) continue;                                                              // you said never
+    if (ctx.record) {
+      const doneAt = S.day.done[a.id], laterAt = S.day.later[a.id];
+      if (doneAt && (ONCE.includes(a.id) || ctx.nowMs - doneAt < 3 * HOUR)) continue;      // done already
+      if (laterAt && ctx.nowMs - laterAt < 2 * HOUR) continue;                             // not now
+    }
+    if (a.off && a.off.some(on)) continue;
+    if (a.needs && !a.needs.every(on)) continue;
+    if (a.needsAny && !a.needsAny.some(on)) continue;
+    if (a.maxToBedOver !== undefined && !(ctx.ph.toBed > a.maxToBedOver)) continue;
+    if (a.daylight !== undefined && !(ctx.t >= ctx.sun.rise + 0.25 && ctx.t <= ctx.sun.set - a.daylight)) continue;
+    if (a.darkOnly && !(ctx.t < ctx.sun.rise + 0.25)) continue;
+    const base = a.base[ctx.ph.key];
+    if (base === undefined) continue;
+    let score = base;
+    for (const [tag, d] of Object.entries(a.mods || {})) score += d * (ctx.tags.get(tag) || 0);
+    if (a.id === 'shower' && ctx.ph.toBed < 0.75) score -= 40;
+    if (a.id === 'train' && ctx.ph.toBed < 2.5) continue;
+    if (a.id === 'choc' && ctx.flags.preEvent > 90 && ctx.flags.preEvent <= 150) score += 40;      // the two-hour mark before an event
+    if (a.id === 'choc' && ctx.flags.preEvent < 60) continue;
+    score += personal(a.id, ctx.ph.key);
+    if (score >= 25) out.push({ a, score });
+  }
+  out.sort((x, y) => y.score - x.score);
+  const n = ctx.ph.night ? 4 : 5;
+  const top = out.slice(0, n - 1), rest = out.slice(n - 1);
+  const extra = top.some((o) => o.a.kind === 'unusual') ? rest[0] : (rest.find((o) => o.a.kind === 'unusual') || rest[0]);
+  if (extra) top.push(extra);
+  return top.map((o) => o.a);
+}
+
+/* ---------- food and drink ---------- */
+function food(ctx) {
+  const { ph } = ctx, k = ph.key, out = [];
+  const on = (t) => (ctx.tags.get(t) || 0) >= 1;
+  const cutoff = fmt(bedH() - 8), lastMeal = fmt(bedH() - 3);
+  const add = (title, why, src) => out.push({ title, why, src });
+  if (ph.night) { add('Nothing needed. Water if you are thirsty.', 'Food, caffeine and alcohol can all wait for the morning.', []); return out; }
+  if (on('hungry') && k !== 'winddown') add('Eat first, before anything else.', 'Cutting calories raised daily cortisol output in a three-week trial, so an empty stomach is working against you.', ['tomiyama']);
+  if (on('dry')) add('Drink a large glass of water now.', 'People who habitually drink under 1.5 litres a day showed a cortisol surge about 50% larger under the same stressor.', ['kashi']);
+  if (k === 'surge') {
+    add('Eat breakfast.', 'In a study of women, habitual breakfast skippers ran higher cortisol from morning into mid-afternoon. The study compared habits and cannot prove cause.', ['witbracht']);
+    add('Drink water first. Coffee can follow.', 'Caffeine raises cortisol further, so if you already feel on edge, have it a little later in the morning.', ['lov05']);
+  } else if (k === 'morning') {
+    add('Have your caffeine now if you want it. Black tea is the gentler choice.', `Against a placebo matched for caffeine, six weeks of black tea left cortisol lower after a stress task. Your last caffeine of the day is around ${cutoff}.`, ['steptoe', 'drake']);
+    if (!on('dry')) add('Keep water within reach.', 'People who habitually drink under 1.5 litres a day showed a cortisol surge about 50% larger under the same stressor.', ['kashi']);
+  } else if (k === 'midday') {
+    if (!on('hungry')) add('Eat lunch sitting down. Do not skip it.', 'Cutting calories raised daily cortisol output in a three-week trial. Skipping the meal to push through costs more than it saves.', ['tomiyama']);
+    add('Add fibre and something fermented: vegetables, pulses, yoghurt, kefir, sauerkraut.', 'Four weeks of eating this way cut perceived stress by about a third in a small randomised trial.', ['berding']);
+    add(`Last caffeine by ${cutoff}.`, 'A large dose six hours before bed still cost about an hour of sleep in one trial.', ['drake']);
+  } else if (k === 'afternoon') {
+    if (!on('dry')) add('Drink water before anything else.', 'People who habitually drink under 1.5 litres a day showed a cortisol surge about 50% larger under the same stressor.', ['kashi']);
+    add(ph.toBed <= 8 ? 'No more caffeine today. That includes black tea and dark chocolate.' : `Last caffeine by ${cutoff}.`, 'A large dose six hours before bed still cost about an hour of sleep in one trial.', ['drake']);
+    add('Plan dinner with fibre and something fermented.', 'Four weeks of eating this way cut perceived stress by about a third in a small randomised trial.', ['berding']);
+  } else if (k === 'evening') {
+    add(`Finish dinner by about ${lastMeal}.`, 'In a survey of 793 students, eating within three hours of bedtime went with more waking in the night. It is an association, so treat it as a nudge.', ['chung']);
+    add('Put fibre and something fermented on the plate.', 'Vegetables, pulses, whole grains, plus yoghurt, kefir, sauerkraut or kimchi. Four weeks of this cut perceived stress by about a third in a small randomised trial.', ['berding']);
+    add('Drink water or herbal tea, not alcohol.', 'Alcohol speeds up falling asleep and then breaks up the second half of the night.', ['ebrahim']);
+  } else if (k === 'winddown') {
+    add(on('hungry') ? 'Eat something small, not a full meal.' : 'No more big meals today.', on('hungry')
+      ? 'Eating within three hours of bedtime went with more night waking in a survey of students. Something small is the middle path; that part is my judgement, not a tested result.'
+      : 'Eating within three hours of bedtime went with more night waking in a survey of students.', ['chung']);
+    add('No caffeine in any form. Herbal tea or water is fine.', 'Black tea and dark chocolate count as caffeine.', ['drake']);
+  }
+  return out.slice(0, 3);
+}
+
+/* ---------- things to skip ---------- */
+function skips(ctx) {
+  const { ph } = ctx, k = ph.key, out = [];
+  const on = (t) => (ctx.tags.get(t) || 0) >= 1;
+  const cutoff = fmt(bedH() - 8);
+  const add = (title, why, src) => out.push({ title, why, src });
+  if (on('preNow')) add('Trying to calm down. Use the energy.', 'People who relabelled nerves as excitement performed better than people who tried to relax.', ['brooks']);
+  if (on('postEvent')) add('Another demanding thing straight away.', 'Cortisol peaks about 20 minutes after a stressful event ends, so the body is still coming down.', ['tsst']);
+  if (on('inWork')) add('Notifications during this work block.', 'In a lab experiment, interrupted people finished just as fast but reported more stress, frustration and time pressure.', ['mark']);
+  if (on('commute')) add('Email on the commute.', 'Longer and less predictable commutes went with higher cortisol in a study of 208 rail commuters. The trip is load enough.', ['evans']);
+  if (ph.night || k === 'winddown') {
+    add('Bright screens, this one included.', 'Light from a screen in the hours before sleep suppresses melatonin and pushes the body clock later.', ['chang']);
+    add('Work messages you cannot act on until morning.', 'Demands you cannot control are the kind that keep cortisol up.', ['dk']);
+  }
+  if (k === 'winddown' || k === 'late') add('Hard training.', 'Vigorous sessions that end within an hour of bed are the one kind of evening exercise linked with poorer sleep.', ['stutz']);
+  if (k === 'evening' || k === 'winddown' || k === 'late' || on('alcohol')) add(on('alcohol') ? 'Another drink.' : 'A drink to take the edge off.', 'Alcohol speeds up falling asleep, then breaks up the second half of the night and cuts into REM sleep.', ['ebrahim']);
+  if (!ph.night) {
+    if (ph.toBed <= 8) add('Caffeine, from here on.', `Your cutoff was around ${cutoff}. In one trial a large dose six hours before bed still cost about an hour of sleep, and people did not notice it.`, ['drake']);
+    else if (on('caffeine')) add('More caffeine for now.', 'Caffeine raises cortisol by itself, and regular drinkers keep part of that response.', ['lov05']);
+    else if (k === 'surge') add('Coffee on top of the peak, if you already feel on edge.', 'Caffeine pushes cortisol higher still. It works just as well a little later in the morning.', ['lov05']);
+  }
+  if (!ph.night && (on('deadline') || on('judged')) && ph.toBed > 8 && !on('caffeine')) add('Coffee as a response to pressure.', 'The two stack: caffeine taken alongside mental stress raised cortisol more than the stress alone.', ['lov06']);
+  if (k === 'winddown') add('A large meal.', 'Eating within three hours of bedtime went with more waking in the night in a survey of students.', ['chung']);
+  if ((k === 'midday' || k === 'afternoon' || k === 'morning') && (on('deadline') || on('hungry'))) add('Skipping a meal to push through.', 'Cutting calories raised daily cortisol output in a three-week trial.', ['tomiyama']);
+  if (k === 'surge' || k === 'morning') add('Email and news first thing.', 'Frequent checking raised daily stress in a controlled experiment. The inbox can wait for a time you choose.', ['kushlev']);
+  if (k === 'midday' || k === 'afternoon') add('An inbox left open all day.', 'Checking in a few set batches lowered daily stress compared with checking freely.', ['kushlev']);
+  if (on('phone') || k === 'evening') add('News and feeds.', 'Heavy exposure tracks with higher stress: after the 2013 Boston Marathon bombing, people who took in six or more hours of coverage a day were nine times more likely to report high acute stress.', ['news']);
+  if (on('workout') && !ph.night) add('A second hard session today.', 'Intense effort raises cortisol each time. Easy movement is enough from here.', ['hill']);
+  if (k === 'deepnight' || k === 'predawn') add('Solving tomorrow in your head.', 'One line on paper is enough to hold it until daylight.', ['scullin']);
+  return out.slice(0, 4);
+}
+
+/* ---------- what changes after logging ---------- */
+function notes(ctx) {
+  const on = (t) => (ctx.tags.get(t) || 0) >= 1, out = [];
+  if (on('hungry')) out.push('Eating moves to the top: going without food is a stressor of its own.');
+  if (on('dry')) out.push('Water moves up.');
+  if (on('sleptBadly')) out.push('After a short night, expect to feel more wired this evening. Start winding down earlier and go easy on training.');
+  if (on('judged')) out.push('Being judged is the strongest trigger there is. Give recovery more time than you think it needs.');
+  else if (on('deadline')) out.push('The list now leans toward getting hold of the part you control.');
+  if (on('caffeine')) out.push('More caffeine is off the list for now. Easy movement moves up.');
+  if (on('workout')) out.push('Further training is off the list. Recovery moves up.');
+  if (on('wired')) out.push('Breathing goes first: long exhales slow the heart directly.');
+  if (on('alcohol')) out.push('Stopping here is the useful move. Training is off the list for today.');
+  if (on('phone')) out.push('Phone-free options move up.');
+  if (on('outside') && !ctx.ph.night) out.push('You have had your daylight, so outdoor items drop down.');
+  return out.slice(0, 3);
+}
+
+/* ---------- context for one moment ---------- */
+function nowDate() {
+  const d = new Date();
+  if (preview !== null) d.setHours(Math.floor(preview), Math.round((preview % 1) * 60), 0, 0);
+  return d;
+}
+function context() {
+  const d = nowDate();
+  if (preview === null) rollDay(d);
+  const t = d.getHours() + d.getMinutes() / 60;
+  const ph = phaseAt(t), s = sun(d);
+  const ctx = { d, t, ph, sun: s, nowMs: d.getTime(), record: preview === null, tags: activeTags(d.getTime(), ph.key), light: t >= s.rise + 0.25 && t <= s.set - 0.25 };
+  applyPlan(ctx);
+  return ctx;
+}
+
+/* ---------- rendering ---------- */
+function drawCurve(ctx) {
+  const t = ctx.t, box = $('#curve');
+  const W = Math.max(260, box.clientWidth || 540), H = 142;
+  const L = 2, R = 2, T = 28, iw = W - L - R, ih = 56, base = T + ih;
+  const wake = wakeH(), bed = bedH(), start = wake - 2;
+  const x = (clock) => L + mod(clock - start, 24) / 24 * iw;
+  const xr = (h) => L + h / 24 * iw;
+  const y = (lvl) => T + (1 - Math.max(0, Math.min(108, lvl)) / 100) * ih;
+  let d = '', dp = '', open = false;
+  const acts = S.day.acts;
+  for (let i = 0; i <= 240; i++) {
+    const lv = levelAt(i / 10 - 2);
+    d += (i ? 'L' : 'M') + xr(i / 10).toFixed(1) + ' ' + y(lv).toFixed(1);
+    if (acts.length) {
+      // draw the dashed line only where the plan changes something
+      const near = [-1, 0, 1].some((k) => planBump(normH(start + (i + k) / 10)) !== 0);
+      if (near) { dp += (open ? 'L' : 'M') + xr(i / 10).toFixed(1) + ' ' + y(lv + planBump(normH(start + i / 10))).toFixed(1); open = true; } else open = false;
+    }
+  }
+  const D = mod(bed - wake, 24) || 15;
+  const xw = xr(2), xb = xr(2 + D), xn = x(t), yn = y(levelAt(t - wake) + (acts.length ? planBump(ctx.tn) : 0));
+  const anchor = xn < 60 ? 'start' : (xn > W - 60 ? 'end' : 'middle');
+  const bars = acts.map((a) => { const x0 = x(a.s); let x1 = x(a.e); if (x1 <= x0) x1 = L + iw; return `<rect class="c-act ${ACT[a.type].load}" x="${x0.toFixed(1)}" y="${base + 6}" width="${Math.max(3, x1 - x0).toFixed(1)}" height="6" rx="3"/>`; }).join('');
+  const marks = ctx.record ? S.day.stress.map((e) => { const dt = new Date(e.t), cx = x(dt.getHours() + dt.getMinutes() / 60).toFixed(1); return `<g class="c-s"><circle cx="${cx}" cy="${base + 26}" r="7.5"/><text x="${cx}" y="${base + 29.5}">${e.v}</text></g>`; }).join('') : '';
+  box.innerHTML =
+    `<svg viewBox="0 0 ${W} ${H}" class="${firstCurve ? 'intro' : ''}" aria-hidden="true">` +
+    `<rect class="c-sleep" x="${L}" y="${T - 6}" width="${(xw - L).toFixed(1)}" height="${ih + 6}"/>` +
+    `<rect class="c-sleep" x="${xb.toFixed(1)}" y="${T - 6}" width="${(L + iw - xb).toFixed(1)}" height="${ih + 6}"/>` +
+    `<path class="c-area" d="${d}L${(L + iw).toFixed(1)} ${base}L${L} ${base}Z"/>` +
+    `<line class="c-base" x1="${L}" y1="${base}" x2="${L + iw}" y2="${base}"/>` +
+    `<path class="c-line" pathLength="1" d="${d}"/>` + (dp ? `<path class="c-plan" d="${dp}"/>` : '') + bars + marks +
+    `<line class="c-tick" x1="${xw.toFixed(1)}" y1="${base}" x2="${xw.toFixed(1)}" y2="${base + 4}"/>` +
+    `<line class="c-tick" x1="${xb.toFixed(1)}" y1="${base}" x2="${xb.toFixed(1)}" y2="${base + 4}"/>` +
+    `<text class="c-label" x="${xw.toFixed(1)}" y="${H - 4}" text-anchor="middle">${fmt(wake)} wake</text>` +
+    `<text class="c-label" x="${xb.toFixed(1)}" y="${H - 4}" text-anchor="${xb > W - 50 ? 'end' : 'middle'}">${fmt(bed)} bed</text>` +
+    `<g class="c-now"><line class="c-now-line" x1="${xn.toFixed(1)}" y1="${(yn + 7).toFixed(1)}" x2="${xn.toFixed(1)}" y2="${base}"/>` +
+    `<circle class="c-now-halo" cx="${xn.toFixed(1)}" cy="${yn.toFixed(1)}" r="7"/>` +
+    `<circle class="c-now-dot" cx="${xn.toFixed(1)}" cy="${yn.toFixed(1)}" r="4.5"/>` +
+    `<text class="c-now-label" x="${xn.toFixed(1)}" y="${Math.max(11, yn - 13).toFixed(1)}" text-anchor="${anchor}">${preview !== null ? fmt(t) : 'now'}</text></g></svg>`;
+  firstCurve = false;
+}
+
+const stepsHtml = (a, ctx) => `<ol class="steps">${a.steps(ctx).map((s) => `<li><span>${esc(s)}</span></li>`).join('')}</ol>`;
+function whyHtml(a, ctx) {
+  const s = S.actions[a.id];
+  let you = '';
+  if (s && (s.d || s.r)) {
+    const bits = [];
+    if (s.d) bits.push(`done ${s.d} time${s.d === 1 ? '' : 's'}`);
+    if (s.r) bits.push(`helped ${Math.round(s.h * 10) / 10} of ${s.r} rated`);
+    you = `<p><b>For you:</b> ${esc(bits.join(', '))}.</p>`;
+  }
+  return `<details class="why"><summary>Why this works</summary><div class="why-body"><p>${esc(a.why)}</p>` +
+    `<p class="src">${esc(a.ev)}${a.kind === 'unusual' ? ' A less usual one.' : ''} ${cite(a.src)}</p>${you}` +
+    (ctx.record ? `<div class="row"><button type="button" class="btn-text" data-never="${a.id}">Never suggest this</button></div>` : '') + `</div></details>`;
+}
+function pacerHtml(a, ctx) {
+  if (!a.pacer || ctx.ph.night) return '';
+  return `<div class="pacer"><button type="button" class="btn-quiet" data-pacer>Breathe with a guide</button>` +
+    `<div class="pacer-stage"><div class="pacer-ring"><div class="pacer-dot"></div></div>` +
+    `<div><p class="pacer-cue" aria-live="off">In through the nose</p><p class="meta">Stop whenever you like. Breathe normally if you feel light-headed.</p></div></div></div>`;
+}
+const actBtns = (a, ctx) => ctx.record
+  ? `<div class="row"><button type="button" class="btn" data-done="${a.id}">Done</button><button type="button" class="btn-quiet" data-later="${a.id}">Not now</button></div>`
+  : '';
+
+function renderList(ctx) {
+  if (stopPacer) { stopPacer(); stopPacer = null; }
+  const items = rank(ctx);
+  const cur = ctx.flags.cur;
+  const busy = cur && (cur.type === 'workout' || cur.type === 'event') ? cur : null;
+  const first = items[0];
+  lastTop = first ? titleOf(first, ctx) : '';
+  const info = (title, steps, why, src) => `<article class="card"><p class="eyebrow">In progress until ${fmt(busy.e)}</p><h3>${esc(title)}</h3>` +
+    `<ol class="steps">${steps.map((x) => `<li><span>${esc(x)}</span></li>`).join('')}</ol>` +
+    `<details class="why"><summary>Why</summary><div class="why-body"><p>${esc(why)}</p><p class="src">${cite(src)}</p></div></details></article>`;
+  $('#primary').innerHTML = busy && busy.type === 'workout'
+    ? info('You are training', ['Carry on. There is nothing to add right now.', 'Afterwards: eat, drink water, and keep the next hour easy.'],
+      'Hard effort raises cortisol while it lasts and for a while after, which is a normal training response. It also pays off later: vigorous exercise 45 minutes before a stress test cut the cortisol response to it by about a quarter.', ['hill', 'ubc'])
+    : busy
+      ? info('You are in it', ['Nothing to fix. Use the energy.', 'When there is a pause, let one long breath out.', `Keep the hour after ${fmt(busy.e)} light.`],
+        'Cortisol keeps climbing during a judged performance and peaks about 20 minutes after it ends, so the come-down takes time.', ['tsst', 'dk'])
+      : first
+        ? `<article class="card"><p class="eyebrow">Do this now · ${esc(first.mins)}</p><h3>${esc(titleOf(first, ctx))}</h3>` +
+          stepsHtml(first, ctx) + pacerHtml(first, ctx) + actBtns(first, ctx) + whyHtml(first, ctx) + `</article>`
+        : `<article class="card"><h3>That is everything for now.</h3><p>Nothing more is needed. Come back whenever you like.</p></article>`;
+  const rest = busy ? items.slice(0, 3) : items.slice(1);
+  $('#alts').innerHTML = rest.length
+    ? `<p>${busy ? 'Ready for afterwards' : 'Or one of these'}</p>` + rest.map((a) =>
+      `<details class="alt"><summary><span class="t">${esc(titleOf(a, ctx))}</span><span class="m">${esc(a.mins)}</span></summary>` +
+      `<div class="alt-body">${stepsHtml(a, ctx)}${pacerHtml(a, ctx)}${actBtns(a, ctx)}${whyHtml(a, ctx)}</div></details>`).join('')
+    : '';
+  const section = (listSel, whySel, rows) => {
+    $(listSel).innerHTML = rows.map((r) => `<li><span>${esc(r.title)}</span></li>`).join('');
+    $(whySel + ' .why-body').innerHTML = rows.map((r) => `<p><b>${esc(r.title)}</b> ${esc(r.why)}${r.src.length ? ` <span class="src">${cite(r.src)}</span>` : ''}</p>`).join('');
+  };
+  section('#food', '#food-why', food(ctx));
+  section('#skip', '#skip-why', skips(ctx));
+  section('#hints', '#hints-why', ctx.flags.hints);
+  renderRate(ctx);
+  return items;
+}
+
+function renderRate(ctx) {
+  const box = $('#rate');
+  if (!pendingRate || !ctx.record || Date.now() - pendingRate.at > 20 * 60e3) { box.innerHTML = ''; pendingRate = null; return; }
+  const a = BY_ID[pendingRate.id];
+  box.innerHTML = `<div class="rate" role="group" aria-label="Stress level after what you just did"><span>Logged “${esc(plainTitle(a))}”. How stressed are you now?</span>` +
+    `<div class="row">${[1, 2, 3, 4, 5].map((v) => `<button type="button" class="lvl sm" data-after="${v}" aria-label="${v}: ${LEVELS[v - 1]}">${v}</button>`).join('')}` +
+    `<button type="button" class="btn-text" data-after="skip">Skip</button></div></div>`;
+}
+
+function renderScale(ctx) {
+  // right after something ends is the most useful moment to ask
+  const ended = ctx.record ? S.day.acts.filter((a) => ctx.tn >= a.e && ctx.tn - a.e <= 0.75).pop() : null;
+  const ratedSince = ended && S.day.stress.some((e) => { const d = new Date(e.t); return normH(d.getHours() + d.getMinutes() / 60) >= ended.e; });
+  $('#stress-h').textContent = ended && !ratedSince ? `${actLabel(ended)} is done. How stressed are you now?` : 'How stressed are you right now?';
+  const last = S.day.stress[S.day.stress.length - 1];
+  const recent = ctx.record && last && ctx.nowMs - last.t < 90 * 60e3 ? last : null;
+  $('#scale').innerHTML = LEVELS.map((w, i) => `<button type="button" class="lvl" data-stress="${i + 1}" aria-pressed="${!!recent && recent.v === i + 1}" aria-label="${i + 1}: ${w}">${i + 1}</button>`).join('');
+  const dt = recent ? new Date(recent.t) : null;
+  $('#scale-note').innerHTML = !ctx.record ? 'Go back to now to log how you feel.'
+    : recent ? `Logged ${recent.v}, ${LEVELS[recent.v - 1]}, at ${fmt(dt.getHours() + dt.getMinutes() / 60)}.` + (Date.now() - recent.t < 3 * 60e3 ? ' <button type="button" class="btn-text" id="stress-undo">Undo</button>' : '')
+      : (Object.keys(S.stressBy.phase).length ? '' : 'One tap logs it. Ebb adjusts the list and learns what calms you.');
+}
+
+let formState = null;      // { type, id } while the add or edit form is open
+function renderPlan(ctx) {
+  $('#acts').innerHTML = S.day.acts.map((a) => {
+    const st = ctx.tn >= a.e ? 'done' : ctx.tn >= a.s ? 'now' : '';
+    return `<li class="${st}"><button type="button" class="act-row" data-edit="${a.id}"><span class="tm">${span2(a)}</span><span>${esc(actLabel(a))}</span>${st === 'now' ? '<span class="st">now</span>' : '<span></span>'}</button>` +
+      `<button type="button" class="x" data-del="${a.id}" aria-label="Remove ${esc(actLabel(a))}">×</button></li>`;
+  }).join('');
+  const u = ctx.record ? usualToday() : [];
+  const usualHtml = u.length
+    ? `<div class="add-block"><p>Your usual ${DAYS[weekdayOf(S.day.key)]}. One tap adds it.</p><div class="chips">` +
+      u.map((x) => `<button type="button" class="chip add" data-usual="${x.type}" data-s="${x.s}" data-e="${x.e}">+ ${esc(ACT[x.type].chip)} ${span2(x)}</button>`).join('') +
+      `<button type="button" class="btn-text" id="usual-off">Not today</button></div></div>`
+    : '';
+  // Before anything is planned, the usual day sits at the very top so the whole plan is a few taps.
+  $('#quick').innerHTML = S.day.acts.length ? '' : usualHtml;
+  $('#usual').innerHTML = S.day.acts.length ? usualHtml : '';
+  const form = $('#act-form');
+  form.hidden = !formState;
+  if (formState) {
+    $('#act-form-title').textContent = formState.name || ACT[formState.type].label;
+    $('#act-save').textContent = formState.id ? 'Save' : 'Add';
+    $('#act-remove').hidden = !formState.id;
+  }
+  document.querySelectorAll('#act-types .chip').forEach((b) => b.setAttribute('aria-pressed', String(!!formState && formState.type === b.dataset.act)));
+}
+function openForm(type, act) {
+  const ctx = context();
+  const d = act || defaultTimes(type, ctx.t);
+  formState = { type, id: act ? act.id : null, name: act ? act.name : '' };
+  $('#act-s').value = fmt(d.s); $('#act-e').value = fmt(d.e);
+  renderPlan(ctx);
+  $('#act-form').scrollIntoView({ block: 'nearest' });
+}
+
+function renderChips(ctx) {
+  document.querySelectorAll('.chip[data-tag]').forEach((b) => {
+    const w = ctx.tags.get(b.dataset.tag) || 0;
+    b.setAttribute('aria-pressed', String(w >= 1));
+    b.classList.toggle('guess', w > 0 && w < 1);
+    b.title = w > 0 && w < 1 ? 'Assumed from your usual day. Tap to confirm.' : '';
+  });
+}
+
+function renderNotes(ctx, changed) {
+  const box = $('#notes');
+  const guessed = [...ctx.tags].filter(([, w]) => w < 1).map(([t]) => TAG_LABEL[t]);
+  const counted = ctx.record ? Object.entries(S.day.tags).filter(([t]) => (ctx.tags.get(t) || 0) >= 1)
+    .map(([t, ts]) => `${TAG_LABEL[t]} (${fmt(new Date(ts).getHours() + new Date(ts).getMinutes() / 60)})`) : [];
+  let html = '';
+  if (changed && ctx.tags.size) {
+    html += `<div class="changed"><span>Now first: <b>${esc(lastTop)}</b></span>` + notes(ctx).map((n) => `<span>${esc(n)}</span>`).join('') +
+      `<div class="row"><button type="button" class="btn-quiet" id="to-list">Show me</button></div></div>`;
+  }
+  if (counted.length) html += `<p class="meta">Counting today: ${esc(counted.join(' · '))}</p>`;
+  if (guessed.length) html += `<p class="meta">Assumed from your usual day (dashed): ${esc(guessed.join(', '))}. Tap one to confirm it, or <button type="button" class="btn-text" id="drop-guess">drop these for today</button>.</p>`;
+  box.innerHTML = html;
+}
+
+function renderLearned() {
+  const rows = [];
+  const acts = Object.entries(S.actions).filter(([id]) => BY_ID[id]);
+  const worked = acts.filter(([, s]) => s.r >= 2 && s.h / s.r >= 0.6).sort((a, b) => b[1].h - a[1].h).slice(0, 4);
+  const not = acts.filter(([, s]) => s.r >= 2 && s.h / s.r < 0.35).slice(0, 3);
+  const often = acts.filter(([, s]) => (s.d || 0) >= 3).sort((a, b) => b[1].d - a[1].d).slice(0, 3);
+  const hidden = acts.filter(([, s]) => s.x);
+  for (const [id, s] of worked) rows.push(`<li><span>Works for you: <b>${esc(plainTitle(BY_ID[id]))}</b> (helped ${Math.round(s.h * 10) / 10} of ${s.r})</span></li>`);
+  for (const [id, s] of not) rows.push(`<li><span>Does little for you: ${esc(plainTitle(BY_ID[id]))} (helped ${Math.round(s.h * 10) / 10} of ${s.r}). It now ranks lower.</span></li>`);
+  for (const [id, s] of often) {
+    const best = Object.entries(s.p || {}).sort((a, b) => b[1] - a[1])[0];
+    rows.push(`<li><span>You often do: ${esc(plainTitle(BY_ID[id]))}${best ? ', mostly ' + PHASE_WORD[best[0]] : ''} (${s.d} times)</span></li>`);
+  }
+  for (const [p, h] of Object.entries(S.habits)) {
+    if (!PHASE_WORD[p] || h.n < 4) continue;
+    const usual = GUESSABLE.filter((t) => (h.t[t] || 0) / h.n >= 0.6).map((t) => TAG_LABEL[t].toLowerCase());
+    if (usual.length) rows.push(`<li><span>Your usual ${PHASE_WORD[p].replace(/^(in the|around|right after|before|late at) /, '')}: ${esc(usual.join(', '))}. Ebb now assumes this unless you say otherwise.</span></li>`);
+  }
+  for (const [id, s] of acts.filter(([, s]) => (s.dn || 0) >= 2).sort((a, b) => b[1].dl / b[1].dn - a[1].dl / a[1].dn).slice(0, 4)) {
+    const avg = Math.round(s.dl / s.dn * 10) / 10;
+    rows.push(`<li><span>${esc(plainTitle(BY_ID[id]))}: your stress ${avg > 0 ? 'drops by ' + avg : avg < 0 ? 'rises by ' + (-avg) : 'stays level'} on average${avg ? ' points' : ''} (${s.dn} before and after ratings)</span></li>`);
+  }
+  const byP = Object.entries(S.stressBy.phase).filter(([p, e]) => PHASE_WORD[p] && e.n >= 3).map(([p, e]) => [p, e.sum / e.n]).sort((a, b) => b[1] - a[1]);
+  if (byP.length && byP[0][1] >= 3) rows.push(`<li><span>Your stress runs highest ${PHASE_WORD[byP[0][0]]} (average ${Math.round(byP[0][1] * 10) / 10} of 5).</span></li>`);
+  if (byP.length > 1) rows.push(`<li><span>You are calmest ${PHASE_WORD[byP[byP.length - 1][0]]} (average ${Math.round(byP[byP.length - 1][1] * 10) / 10}).</span></li>`);
+  const byA = Object.entries(S.stressBy.act).filter(([t, e]) => ACT[t] && e.n >= 3).map(([t, e]) => [t, e.sum / e.n]).sort((a, b) => b[1] - a[1]);
+  if (byA.length) rows.push(`<li><span>Highest during or after: ${esc(ACT[byA[0][0]].label.toLowerCase())} (average ${Math.round(byA[0][1] * 10) / 10}).</span></li>`);
+  for (let wd = 1; wd <= 7; wd++) {
+    const us = Object.keys(ACT).map((t) => typical(t, wd % 7)).filter(Boolean).sort((a, b) => a.s - b.s);
+    if (us.length && S.hist.filter((h) => h.wd === wd % 7).length >= 2) rows.push(`<li><span>${DAYS[wd % 7]}s usually: ${esc(us.map((x) => ACT[x.type].chip.toLowerCase() + ' ' + span2(x)).join(', '))}</span></li>`);
+  }
+  for (const [id] of hidden) rows.push(`<li><span>Hidden: ${esc(plainTitle(BY_ID[id]))}</span><button type="button" class="btn-text" data-restore="${id}">Show again</button></li>`);
+  if (!rows.length) rows.push('<li><span>Nothing yet. Ebb starts adapting once you mark a few things done or log what you have been doing. Until then it runs on the research defaults, which work fine without any input.</span></li>');
+  else rows.unshift(`<li><span>Used on ${S.days || 1} day${(S.days || 1) === 1 ? '' : 's'}, ${S.hist.length} planned day${S.hist.length === 1 ? '' : 's'} on record.</span></li>`);
+  $('#learned').innerHTML = rows.join('');
+  $('#sync-status').textContent = remoteRef ? 'Saved to your Claude account, so it follows you across devices.' : 'Saved on this device only.';
+  $('#reset').textContent = resetArmed ? 'Tap again to erase everything' : 'Erase what Ebb has learned';
+}
+
+function render(force, changed) {
+  const ctx = context();
+  const { t, ph, d } = ctx;
+  document.documentElement.classList.toggle('dim', ph.night || ph.key === 'winddown');
+  const tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || tc.content;
+  $('#clock').textContent = fmt(t) + ' · ' + d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  $('#preview-pill').hidden = preview === null;
+  $('#phase-title').textContent = PHASE[ph.key][0];
+  $('#phase-body').textContent = PHASE[ph.key][1];
+  drawCurve(ctx);
+  $('#curve-cap').textContent = `Typical cortisol. Now about ${Math.max(5, Math.round(levelAt(ph.h) / 5) * 5)}% of the morning peak.` + (S.day.acts.length ? ' Dashed: your plan.' : '');
+  const fl = ctx.flags, mins = fl.next ? Math.round((fl.next.s - ctx.tn) * 60) : 0;
+  $('#plan-line').textContent = [fl.cur ? `Now: ${actLabel(fl.cur)} until ${fmt(fl.cur.e)}.` : '',
+    fl.next ? `Next: ${actLabel(fl.next)} at ${fmt(fl.next.s)}${mins <= 180 ? ` (in ${mins >= 60 ? Math.floor(mins / 60) + ' h ' : ''}${mins % 60} min)` : ''}.` : ''].filter(Boolean).join(' ');
+
+  // Rebuild the lists only when something that changes them has changed, so nothing jumps while you read.
+  const s = ctx.sun;
+  const key = [ph.key, ctx.light, t < s.rise + 0.25, t <= s.set - 0.6, t <= s.set - 0.4, ph.toBed <= 8, ph.toBed <= 6, ph.toBed < 2.5, ph.toBed < 0.75,
+    [...ctx.tags].map(([a, w]) => a + w).sort().join(','), S.wake, S.bed, preview === null ? S.day.key : 'p',
+    Object.keys(S.day.done).length, Object.keys(S.day.later).length, Math.floor(ctx.nowMs / (30 * 60e3)),
+    JSON.stringify(S.day.acts), S.day.stress.length, S.day.offActs.join(), (ctx.flags.cur || {}).id, (ctx.flags.next || {}).id, ctx.flags.hints.length].join('|');
+  if (force || key !== lastKey) {
+    lastKey = key;
+    renderList(ctx);
+    renderScale(ctx);
+    renderPlan(ctx);
+    renderChips(ctx);
+    renderNotes(ctx, !!changed);
+    renderLearned();
+    renderNudges();
+    updateTray(ctx);
+  }
+  checkNudges(ctx);
+}
+
+/* ---------- breathing guide ---------- */
+function startPacer(root) {
+  const dot = $('.pacer-dot', root), cue = $('.pacer-cue', root);
+  const steps = [['In through the nose', 2400, 0.86], ['A little more', 1000, 1], ['Slowly out through the mouth', 6000, 0.5]];
+  let i = 0, timer = 0, alive = true;
+  (function next() {
+    if (!alive) return;
+    const [text, ms, scale] = steps[i % 3];
+    cue.textContent = text; dot.style.transitionDuration = ms + 'ms'; dot.style.transform = `scale(${scale})`;
+    i++; timer = setTimeout(next, ms);
+  })();
+  return () => { alive = false; clearTimeout(timer); };
+}
+
+/* ---------- nudges: a Mac app can notify; a web page cannot ---------- */
+let desk = null, inApp = false, installState = 'unavailable', notifState = 'unavailable';
+const use = (name) => { try { return (window.claude && window.claude.use) ? Promise.resolve(window.claude.use(name)).catch(() => null) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } };
+function nudgeList(ctx) {
+  const wake = wakeH(), bed = bedH();
+  const caf = mod(bed - 8.25, 24);
+  const low = r5(Math.max(mod(caf + 1, 24), Math.min(mod(wake + 8, 24), ctx.sun.set - 1)));
+  const wind = mod(bed - 2, 24);
+  const events = S.day.acts.filter((a) => a.type === 'event').map((a) => ({ id: 'ev' + a.id, t: mod(a.s - 0.25, 24), label: 'Fifteen minutes before your interview, exam or presentation', body: () => 'Fifteen minutes to go. A one-minute prep is ready in Ebb.' }));
+  return events.concat([
+    { id: 'caf', t: caf, label: 'Last call for caffeine', body: () => `Last call for caffeine. After ${fmt(bed - 8)} it costs you sleep tonight.` },
+    { id: 'low', t: low, label: 'Afternoon low: take the break', body: () => `Afternoon low. Best move now: ${lastTop || 'a short break outside'}.` },
+    { id: 'wind', t: wind, label: 'Two hours to bed: start winding down', body: () => `Two hours to bed. Start winding down: ${lastTop || 'lights low, screens away'}.` }
+  ]).sort((a, b) => a.t - b.t);
+}
+function renderNudges() {
+  const ctx = context();
+  $('#nudge-times').innerHTML = nudgeList(ctx).map((n) => `<li><span>${fmt(n.t)}</span><span>${esc(n.label)}</span></li>`).join('');
+  const status = $('#nudge-status'), act = $('#nudge-actions');
+  if (inApp) {
+    if (notifState === 'denied') {
+      status.textContent = 'Notifications are switched off for Ebb on this Mac.';
+      act.innerHTML = '<button type="button" class="btn-quiet" id="nudge-manage">Open permissions</button>';
+    } else if (S.nudges && notifState === 'granted') {
+      status.textContent = 'Nudges are on. They arrive while Ebb is running; it stays in the menu bar when you close the window. Nothing is sent while you are looking at Ebb.';
+      act.innerHTML = '<button type="button" class="btn-quiet" id="nudge-test">Send a test nudge</button><button type="button" class="btn-quiet" id="nudge-off">Turn nudges off</button>';
+    } else {
+      status.textContent = 'Nudges are off.';
+      act.innerHTML = '<button type="button" class="btn" id="nudge-on">Turn nudges on</button>';
+    }
+  } else if (installState === 'available') {
+    status.textContent = 'A web page cannot send notifications. Installed as a Mac app, Ebb can: it sits in the menu bar and nudges you at these times.';
+    act.innerHTML = '<button type="button" class="btn" id="nudge-install">Install Ebb as a Mac app</button>';
+  } else if (installState === 'installed') {
+    status.textContent = 'Ebb is installed on this computer. Open the app to switch nudges on or off.';
+    act.innerHTML = '';
+  } else {
+    status.textContent = window.claude
+      ? 'A web page cannot send notifications. On a Mac, open Ebb in the Claude desktop app and choose Install as app; it then nudges you from the menu bar. On a phone, ask Claude in chat to set these times as reminders.'
+      : 'This version cannot send notifications: an iPhone web app needs a push server for that. Calendar alerts do the same job.';
+    act.innerHTML = window.claude ? '' : (S.wake === '07:00' && S.bed === '22:00'
+      ? '<a class="btn-quiet" href="nudges.ics">Add daily alerts at 13:45, 15:00 and 20:00 to my calendar</a><span class="meta">Creates three repeating events. Delete the series to stop them.</span>'
+      : '<span class="meta">Set three daily calendar alerts at the times listed above.</span>');
+  }
+}
+function checkNudges(ctx) {
+  if (!inApp || !S.nudges || notifState !== 'granted' || preview !== null) return;
+  const looking = document.visibilityState === 'visible' && document.hasFocus();
+  const firedKey = 'ebb.fired.' + S.day.key;
+  const fired = (local.get(firedKey) || '').split(',');
+  for (const n of nudgeList(ctx)) {
+    const late = mod(ctx.t - n.t, 24);
+    if (late < 0.34 && !fired.includes(n.id)) {
+      fired.push(n.id); local.set(firedKey, fired.join(','));
+      if (!looking) desk.notification.show({ body: n.body() }).catch(() => {});
+    }
+  }
+}
+function drawIcon(size) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), r = size * 0.22;
+  g.fillStyle = '#1F4F4B'; g.beginPath();
+  g.moveTo(r, 0); g.arcTo(size, 0, size, size, r); g.arcTo(size, size, 0, size, r); g.arcTo(0, size, 0, 0, r); g.arcTo(0, 0, size, 0, r); g.fill();
+  g.strokeStyle = '#E8EDE9'; g.lineWidth = size * 0.055; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
+  for (let i = 0; i <= 60; i++) { const h = i / 60 * 20; const x = size * (0.16 + 0.68 * i / 60), y = size * (0.74 - 0.5 * levelAt(h - 1.5) / 100); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
+  g.fillStyle = '#D6A15A'; g.beginPath(); g.arc(size * 0.6, size * (0.74 - 0.5 * levelAt(20 * 0.647 - 1.5) / 100), size * 0.06, 0, Math.PI * 2); g.fill();
+  return c.toDataURL('image/png');
+}
+function drawTrayIcon() {
+  const size = 36, c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d');
+  g.strokeStyle = '#000'; g.lineWidth = 3; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
+  for (let i = 0; i <= 40; i++) { const h = i / 40 * 20; const x = 3 + 30 * i / 40, y = 30 - 24 * levelAt(h - 1.5) / 100; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
+  return c.toDataURL('image/png');
+}
+function updateTray(ctx) {
+  if (!inApp || !S.nudges || !desk.tray) return;
+  const show = () => desk.window.show().catch(() => {});
+  desk.tray.set({ icon: drawTrayIcon(), toolTip: (lastTop || 'Ebb').slice(0, 100),
+    menu: [{ label: PHASE[ctx.ph.key][0], enabled: false }, { label: 'Now: ' + (lastTop || 'nothing needed'), click: show }, { type: 'separator' }, { label: 'Open Ebb', click: show }] }).catch(() => {});
+}
+async function refreshPerms() {
+  if (!inApp) return;
+  try { notifState = await desk.permissions.state('notifications'); } catch (e) { notifState = 'unavailable'; }
+}
+
+/* ---------- actions on what the person does ---------- */
+function markDone(id) {
+  const ctx = context();
+  S.day.done[id] = Date.now();
+  const s = stat(id); s.d++; s.p = s.p || {}; s.p[ctx.ph.key] = (s.p[ctx.ph.key] || 0) + 1; if (s.s > 0) s.s--;
+  if (['light', 'nature', 'garden'].includes(id)) S.day.tags.outside = Date.now();
+  if (id === 'train') S.day.tags.workout = Date.now();
+  if (id === 'tea' || id === 'choc') S.day.tags.caffeine = Date.now();
+  if (id === 'eat') delete S.day.tags.hungry;
+  if (id === 'water') delete S.day.tags.dry;
+  const prev = S.day.stress[S.day.stress.length - 1];
+  touchDay(); pendingRate = { id, at: Date.now(), before: prev && Date.now() - prev.t < 90 * 60e3 ? prev.v : null };
+  save(); render(true);
+  $('#list').scrollIntoView({ block: 'start', behavior: 'auto' });
+}
+
+document.addEventListener('click', async (e) => {
+  const q = (sel) => e.target.closest(sel);
+  let el;
+  if ((el = q('.chip[data-tag]'))) {
+    const tag = el.dataset.tag, ctx = context();
+    if (preview !== null) { previewTags.has(tag) ? previewTags.delete(tag) : previewTags.add(tag); render(true, true); return; }
+    if ((ctx.tags.get(tag) || 0) >= 1) unlogTag(tag, ctx.ph.key); else logTag(tag, ctx.ph.key);
+    save(); render(true, true); return;
+  }
+  if ((el = q('[data-done]'))) { markDone(el.dataset.done); return; }
+  if ((el = q('[data-later]'))) { S.day.later[el.dataset.later] = Date.now(); stat(el.dataset.later).s++; touchDay(); save(); render(true); return; }
+  if ((el = q('[data-never]'))) { stat(el.dataset.never).x = 1; save(); render(true); return; }
+  if ((el = q('[data-restore]'))) { delete stat(el.dataset.restore).x; save(); render(true); return; }
+  if ((el = q('[data-after]')) || (el = q('[data-stress]'))) {
+    if (preview !== null) return;
+    const raw = el.dataset.after || el.dataset.stress;
+    if (raw !== 'skip') {
+      const v = Number(raw);
+      if (pendingRate) {
+        // a rating right after doing something: this is how Ebb learns what calms you
+        const s = stat(pendingRate.id), before = pendingRate.before;
+        if (before !== null && before !== undefined) {
+          const delta = before - v;
+          s.dl = (s.dl || 0) + delta; s.dn = (s.dn || 0) + 1;
+          s.h = (s.h || 0) + (delta >= 1 ? 1 : delta === 0 ? (v <= 2 ? 0.75 : 0.35) : 0); s.r = (s.r || 0) + 1;
+        } else { s.h = (s.h || 0) + (v <= 2 ? 0.75 : v === 3 ? 0.5 : 0.25) * 0.5; s.r = (s.r || 0) + 0.5; }
+      }
+      logStress(v); save();
+    }
+    pendingRate = null; render(true); return;
+  }
+  if (q('#stress-undo')) { undoStress(); save(); render(true); return; }
+  if ((el = q('[data-act]'))) { if (preview !== null) { $('#act-msg').textContent = 'Go back to now to add activities.'; return; } if (formState && formState.type === el.dataset.act && !formState.id) { formState = null; renderPlan(context()); } else openForm(el.dataset.act); return; }
+  if ((el = q('[data-dur]'))) { const s0 = parseHM($('#act-s').value, 12); $('#act-e').value = fmt(s0 + Number(el.dataset.dur)); return; }
+  if ((el = q('[data-when]'))) {
+    if (!formState) return;
+    const now = r5(context().t), d0 = mod(parseHM($('#act-e').value, 13) - parseHM($('#act-s').value, 12), 24) || ACT[formState.type].dur;
+    if (el.dataset.when === 'now') { $('#act-s').value = fmt(now); $('#act-e').value = fmt(now + d0); } else { $('#act-e').value = fmt(now); $('#act-s').value = fmt(now - d0); }
+    return;
+  }
+  if (q('#backup-copy')) {
+    const text = JSON.stringify(S), box = $('#backup-box');
+    try { await navigator.clipboard.writeText(text); $('#backup-msg').textContent = 'Copied. Open Ebb on the other device, choose "Restore from a copy" and paste.'; }
+    catch (err) { box.hidden = false; box.value = text; box.focus(); box.select(); $('#backup-msg').textContent = 'Copy the text in the box, then paste it into Ebb on the other device.'; }
+    return;
+  }
+  if (q('#backup-open')) { const box = $('#backup-box'); box.hidden = false; box.value = ''; $('#backup-apply').hidden = false; box.focus(); $('#backup-msg').textContent = 'Paste the copied text into the box, then press Restore.'; return; }
+  if (q('#backup-apply')) {
+    try {
+      const o = JSON.parse($('#backup-box').value);
+      if (!o || typeof o !== 'object' || !o.actions || !o.day) throw new Error('shape');
+      S = normalize(o); save(); syncInputs();
+      $('#backup-box').hidden = true; $('#backup-apply').hidden = true; $('#backup-msg').textContent = 'Restored.'; render(true);
+    } catch (err) { $('#backup-msg').textContent = 'That does not look like an Ebb copy. Copy it again on the other device and paste the whole text.'; }
+    return;
+  }
+  if (q('#act-cancel')) { formState = null; renderPlan(context()); return; }
+  if (q('#act-save') || q('#act-remove')) {
+    if (!formState) return;
+    if (formState.id) S.day.acts = S.day.acts.filter((a) => a.id !== formState.id);
+    if (q('#act-save')) addAct(formState.type, parseHM($('#act-s').value, 12), parseHM($('#act-e').value, 13), formState.name);
+    formState = null; save(); render(true); return;
+  }
+  if ((el = q('[data-del]'))) { S.day.acts = S.day.acts.filter((a) => a.id !== el.dataset.del); if (formState && formState.id === el.dataset.del) formState = null; save(); render(true); return; }
+  if ((el = q('[data-edit]'))) { const a = S.day.acts.find((x) => x.id === el.dataset.edit); if (a && preview === null) openForm(a.type, a); return; }
+  if ((el = q('[data-usual]'))) { addAct(el.dataset.usual, Number(el.dataset.s), Number(el.dataset.e)); save(); render(true); return; }
+  if (q('#usual-off')) { for (const u of usualToday()) S.day.offActs.push(u.type); save(); render(true); return; }
+  if (q('#ctx-add')) { readText(); return; }
+  if ((el = q('[data-pacer]'))) {
+    const root = el.closest('.pacer');
+    if (stopPacer) { stopPacer(); stopPacer = null; root.classList.remove('on'); el.textContent = 'Breathe with a guide'; }
+    else { root.classList.add('on'); el.textContent = 'Stop'; stopPacer = startPacer(root); }
+    return;
+  }
+  if (q('#to-list')) { $('#list').scrollIntoView({ block: 'start', behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth' }); return; }
+  if (q('#drop-guess')) { for (const [t, w] of context().tags) if (w < 1 && !S.day.off.includes(t)) S.day.off.push(t); save(); render(true); return; }
+  if (q('#prev-clear')) { preview = null; previewTags.clear(); $('#prev-in').value = ''; $('#prev-clear').hidden = true; render(true); return; }
+  if (q('#reset')) {
+    if (Date.now() - resetArmed < 6000) { const keep = { wake: S.wake, bed: S.bed, nudges: S.nudges }; S = Object.assign(blank(), keep); resetArmed = 0; pendingRate = null; save(); render(true); }
+    else { resetArmed = Date.now(); renderLearned(); setTimeout(() => { resetArmed = 0; renderLearned(); }, 6200); }
+    return;
+  }
+  // nudges
+  if (q('#nudge-install')) { try { await desk.install.request(); installState = await desk.install.state(); } catch (err) { /* cancelled */ } renderNudges(); return; }
+  if (q('#nudge-on')) {
+    try { const r = await desk.permissions.request(['notifications', 'menu-bar']); notifState = r.notifications; } catch (err) { await refreshPerms(); }
+    if (notifState === 'granted') { S.nudges = true; save(); updateTray(context()); }
+    renderNudges(); return;
+  }
+  if (q('#nudge-off')) { S.nudges = false; save(); if (desk.tray) desk.tray.remove().catch(() => {}); renderNudges(); return; }
+  if (q('#nudge-test')) { desk.notification.show({ body: `This is how an Ebb nudge looks. Right now: ${lastTop || 'nothing needed'}.` }).catch(() => {}); return; }
+  if (q('#nudge-manage')) { try { await desk.permissions.manage(); } catch (err) { /* closed */ } await refreshPerms(); renderNudges(); }
+});
+
+function readText() {
+  const input = $('#ctx-text'), msg = $('#act-msg');
+  const raw = input.value.toLowerCase().replace(/energy drinks?/g, 'caffeine').replace(/decaf\w*/g, '');
+  if (!raw.trim()) return;
+  if (preview !== null) { msg.textContent = 'Go back to now to add things.'; return; }
+  const ctx = context(), done = [];
+  const { acts, rest } = parseActs(raw);
+  for (const a of acts) { addAct(a.type, a.s, a.e, a.name); done.push(`${a.name || ACT[a.type].label} ${fmt(a.s)} to ${fmt(a.e)}`); }
+  for (const [tag, re] of Object.entries(WORDS)) {
+    if (!re.test(rest) || (ctx.tags.get(tag) || 0) >= 1) continue;
+    logTag(tag, ctx.ph.key); done.push(TAG_LABEL[tag]);
+  }
+  if (done.length) { input.value = ''; msg.textContent = 'Added: ' + done.join(', ') + '.'; save(); render(true, true); }
+  else msg.textContent = 'Not sure what that is. Try "workout 10-12" or "interview at 3pm", or use the buttons.';
+}
+$('#ctx-text').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); readText(); } });
+$('#act-s').addEventListener('change', () => { if (formState) { const s0 = parseHM($('#act-s').value, 12), e0 = parseHM($('#act-e').value, 13); if (mod(e0 - s0, 24) === 0 || mod(e0 - s0, 24) > 12) $('#act-e').value = fmt(s0 + ACT[formState.type].dur); } });
+
+function syncInputs() { $('#wake-in').value = S.wake; $('#bed-in').value = S.bed; }
+$('#wake-in').addEventListener('change', (e) => { if (e.target.value) { S.wake = fmt(parseHM(e.target.value, 7)); save(); render(true); } });
+$('#bed-in').addEventListener('change', (e) => { if (e.target.value) { S.bed = fmt(parseHM(e.target.value, 22)); save(); render(true); } });
+$('#prev-in').addEventListener('change', (e) => {
+  preview = e.target.value ? parseHM(e.target.value, 12) : null;
+  if (preview === null) previewTags.clear();
+  $('#prev-clear').hidden = preview === null;
+  render(true);
+  if (preview !== null) window.scrollTo({ top: 0 });
+});
+
+$('#sources').innerHTML = Object.values(SRC).map(([label, url]) => `<li><a href="${url}" target="_blank" rel="noopener">${esc(label)}</a></li>`).join('');
+$('#chips').innerHTML = GROUPS.map(([label, chips]) =>
+  `<div class="chip-group"><p>${esc(label)}</p><div class="chips">` +
+  chips.map(([id, text]) => `<button type="button" class="chip" data-tag="${id}" aria-pressed="false">${esc(text)}</button>`).join('') + `</div></div>`).join('');
+
+$('#act-types').innerHTML = Object.entries(ACT).map(([id, a]) => `<button type="button" class="chip" data-act="${id}" aria-pressed="false">${esc(a.chip)}</button>`).join('');
+$('#act-durs').innerHTML = [[0.5, '30 min'], [1, '1 h'], [1.5, '1.5 h'], [2, '2 h'], [3, '3 h']].map(([d, l]) => `<button type="button" class="btn-quiet" data-dur="${d}">${l}</button>`).join('');
+
+syncInputs();
+render(true);
+requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('ready')));
+setInterval(() => render(false), 30000);
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  pullRemote();
+  // opened again after a while: start at the top with a fresh list
+  if (hiddenAt && Date.now() - hiddenAt > 20 * 60e3) { formState = null; window.scrollTo(0, 0); render(true); } else render(false);
+});
+if ('ResizeObserver' in window) {
+  let lastW = $('#curve').clientWidth;
+  new ResizeObserver(() => { const w = $('#curve').clientWidth; if (w !== lastW) { lastW = w; drawCurve(context()); } }).observe($('#curve'));
+}
+
+/* light the optional capabilities up when they arrive; the page works without any of them */
+(async () => {
+  const [db, user] = await Promise.all([use('db'), use('user')]);
+  if (!db || !user) return;
+  let uid = null;
+  try { uid = await user.id(); } catch (e) { uid = null; }
+  if (!uid) return;
+  try { remoteRef = db.doc('data/users/' + uid + '/state'); } catch (e) { remoteRef = null; return; }
+  await pullRemote();
+  renderLearned();
+})();
+(async () => {
+  desk = await use('desktop');
+  if (!desk) return;
+  if (desk.notification) {
+    inApp = true;
+    desk.app.dock.setIcon(drawIcon(256)).catch(() => {});
+    desk.window.setOptions({ width: 460, height: 860, minWidth: 360, minHeight: 520 }).catch(() => {});
+    await refreshPerms();
+    updateTray(context());
+  } else if (desk.install) {
+    try { installState = await desk.install.state(); } catch (e) { installState = 'unavailable'; }
+  }
+  renderNudges();
+})();
+
+// Exposed for testing the logic outside the page.
+// Outside Claude (for example on GitHub Pages) the page can install to the home screen and open offline.
+try { if (!window.claude && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* optional */ }
+
+window.__ebb = { rank, skips, notes, food, phaseAt, sun, levelAt, ACTIONS, personal, parseActs, typical, usualToday, addAct, logStress, get S() { return S; }, set S(v) { S = normalize(v); }, activeTags, nudgeList, context, render };
+})();
+</script>
+</body>
+</html>
