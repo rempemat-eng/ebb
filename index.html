@@ -101,6 +101,12 @@ a { color: var(--accent); text-underline-offset: 0.18em; }
 .c-now-halo { fill: var(--glow); opacity: 0.22; transform-box: fill-box; transform-origin: center; }
 .c-now-label { fill: var(--ink); font-family: var(--font-body); font-size: 12px; font-weight: 500; }
 
+.c-you { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 0.1 4.5; stroke-linecap: round; opacity: 0.65; }
+.c-you-dot { fill: var(--ink); opacity: 0.65; }
+.wake-ask { display: flex; flex-wrap: wrap; gap: 0.5rem 0.6rem; align-items: center; font-size: 0.9375rem; }
+.wake-ask:empty { display: none; }
+.wake-ask .btn-quiet { min-height: 2.4rem; padding: 0.35rem 0.95rem; }
+.home-hint { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.8rem; padding: 0.7rem 0.4rem 0.7rem 0.9rem; font-size: 0.9063rem; }
 .c-plan { fill: none; stroke: var(--glow); stroke-width: 1.5; stroke-dasharray: 3 3; stroke-linecap: round; }
 .c-act.hard { fill: var(--glow); }
 .c-act.work { fill: var(--accent); }
@@ -136,7 +142,7 @@ a { color: var(--accent); text-underline-offset: 0.18em; }
 .act-form { margin-top: 0.9rem; padding: 1rem; border: 1px solid var(--line); border-radius: 0.9rem; background: var(--surface); display: flex; flex-direction: column; gap: 0.9rem; }
 .act-form > p { font-weight: 500; }
 .act-form input[type="time"] { background: var(--bg); }
-.type-in { margin-top: 1rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
+.type-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
 #ctx-text { width: 100%; margin-top: 0; }
 #act-msg:empty { display: none; }
 #hints:empty, #hints:empty + details { display: none; }
@@ -183,8 +189,7 @@ details > summary::-webkit-details-marker { display: none; }
 .why-body b { font-weight: 500; }
 
 /* Alternatives */
-.alts { margin-top: 1.4rem; }
-.alts > p { font-size: 0.875rem; color: var(--muted); margin-bottom: 0.2rem; }
+.alts { margin-top: 0; }
 .alt { border-top: 1px solid var(--line); }
 .alt:last-child { border-bottom: 1px solid var(--line); }
 .alt > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.75rem; align-items: baseline; padding: 0.9rem 0; min-height: 2.75rem; }
@@ -230,6 +235,24 @@ input[type="text"], input[type="time"] {
 .changed { background: var(--surface); border-left: 2px solid var(--accent); padding: 0.7rem 0.9rem; border-radius: 0 0.5rem 0.5rem 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .changed b { font-weight: 500; }
 
+/* The one place to add anything */
+.btn-add { width: 100%; min-height: 3.1rem; margin-top: 0.2rem; border: 1px dashed var(--accent); border-radius: 0.9rem; background: transparent; color: var(--accent); font-weight: 500; font-size: 1rem; }
+.btn-add:hover { background: var(--surface); }
+.btn-add[aria-expanded="true"] { border-style: solid; border-color: var(--line); color: var(--muted); font-weight: 400; }
+.add-panel { margin-top: 0.8rem; padding: 1rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); display: flex; flex-direction: column; gap: 0.9rem; }
+.add-panel .add-block, .add-panel .act-form, .add-panel .chip-group { margin-top: 0; }
+.add-panel input[type="text"], .add-panel .act-form { background: var(--bg); }
+.add-panel .act-form input[type="time"] { background: var(--surface); }
+.add-panel #chips { display: flex; flex-direction: column; gap: 0.9rem; padding-top: 0.6rem; }
+#notes { margin-top: 0; margin-bottom: 0.6rem; }
+.acts { margin-top: 0; margin-bottom: 0.8rem; }
+#plan .plain { margin-top: 0; margin-bottom: 0.4rem; }
+.fold-body .plain, .fold-body .alts { margin-top: 0; }
+.folds.minor .fold > summary { font-weight: 400; font-size: 0.9375rem; color: var(--muted); min-height: 2.6rem; padding: 0.75rem 0; }
+.wake-ask { color: var(--muted); }
+.wake-ask .btn-text { padding: 0.3rem 0; font-size: 0.9375rem; }
+.wake-ask .x { width: 2rem; height: 2rem; font-size: 1.15rem; }
+
 /* Folded sections */
 .fold { border-top: 1px solid var(--line); }
 .fold:last-of-type { border-bottom: 1px solid var(--line); }
@@ -270,6 +293,8 @@ footer { font-size: 0.8125rem; color: var(--muted); }
     <p class="clock"><span id="clock"></span><span id="preview-pill" class="pill" hidden>preview</span></p>
   </header>
 
+  <div id="home-hint" class="home-hint" hidden><span>For your data to last, add Ebb to your home screen (Share, then Add to Home Screen) and use it from there. The home-screen app keeps its own data, separate from Safari.</span><button type="button" class="x" id="home-hint-x" aria-label="Dismiss">×</button></div>
+
   <section class="now" aria-labelledby="phase-title">
     <h1 id="phase-title">Your day, by cortisol.</h1>
     <p id="phase-body" class="lede"></p>
@@ -278,9 +303,16 @@ footer { font-size: 0.8125rem; color: var(--muted); }
       <div id="curve" role="img" aria-label="Typical cortisol level across your day with the current time marked"></div>
       <figcaption id="curve-cap"></figcaption>
     </figure>
+    <div id="wake-ask" class="wake-ask"></div>
   </section>
 
   <div id="quick" class="quick"></div>
+
+  <section aria-labelledby="do-h" id="list">
+    <h2 id="do-h" class="vh">What to do now</h2>
+    <div id="rate"></div>
+    <div id="primary"></div>
+  </section>
 
   <section class="stress" aria-labelledby="stress-h">
     <h2 id="stress-h">How stressed are you right now?</h2>
@@ -289,62 +321,49 @@ footer { font-size: 0.8125rem; color: var(--muted); }
     <p class="meta" id="scale-note"></p>
   </section>
 
-  <section aria-labelledby="do-h" id="list">
-    <h2 id="do-h" class="vh">What to do now</h2>
-    <div id="rate"></div>
-    <div id="primary"></div>
-    <div id="alts" class="alts"></div>
-  </section>
-
   <section aria-labelledby="plan-h" id="plan">
-    <h2 id="plan-h">Your day</h2>
-    <p class="sub">Add what is on today, past or still to come. Ebb prepares you before, keeps quiet during, and helps you come down after.</p>
+    <h2 id="plan-h" class="vh">Your day</h2>
     <ul id="acts" class="acts"></ul>
     <ul id="hints" class="plain"></ul>
     <details class="why" id="hints-why"><summary>Why</summary><div class="why-body"></div></details>
-    <div id="usual"></div>
-    <div class="add-block">
-      <p>Add an activity</p>
-      <div class="chips" id="act-types"></div>
-    </div>
-    <div id="act-form" class="act-form" hidden>
-      <p id="act-form-title"></p>
-      <div class="fields">
-        <label class="field" for="act-s">From <input id="act-s" type="time" step="300"></label>
-        <label class="field" for="act-e">To <input id="act-e" type="time" step="300"></label>
-      </div>
-      <div class="row"><button type="button" class="btn-quiet" data-when="now">Starting now</button><button type="button" class="btn-quiet" data-when="done">Just finished</button></div>
-      <div class="row" id="act-durs"></div>
-      <div class="row"><button type="button" class="btn" id="act-save">Add</button><button type="button" class="btn-quiet" id="act-cancel">Cancel</button><button type="button" class="btn-text" id="act-remove" hidden>Remove</button></div>
-    </div>
-    <div class="type-in">
-      <label for="ctx-text" class="vh">Type an activity or what you have been doing</label>
-      <input id="ctx-text" type="text" autocomplete="off" enterkeyhint="done" placeholder="workout 10-12, dentist 4pm">
-      <button type="button" class="btn-quiet" id="ctx-add">Add</button>
-    </div>
-    <p class="meta" id="act-msg" aria-live="polite"></p>
-  </section>
-
-  <section aria-labelledby="food-h">
-    <h2 id="food-h">Eat and drink</h2>
-    <ul id="food" class="plain"></ul>
-    <details class="why" id="food-why"><summary>Why</summary><div class="why-body"></div></details>
-  </section>
-
-  <section aria-labelledby="skip-h">
-    <h2 id="skip-h">Skip for now</h2>
-    <ul id="skip" class="plain no"></ul>
-    <details class="why" id="skip-why"><summary>Why</summary><div class="why-body"></div></details>
-  </section>
-
-  <section aria-labelledby="ctx-h">
-    <h2 id="ctx-h">Anything else going on?</h2>
-    <p class="sub">Optional. Tap what fits. It stays counted for the hours it matters, and Ebb learns your usual day from it.</p>
-    <div id="chips"></div>
     <div id="notes" aria-live="polite"></div>
+    <button type="button" class="btn-add" id="add-open" aria-expanded="false" aria-controls="add-panel">+ Add something</button>
+    <div id="add-panel" class="add-panel" hidden>
+      <div class="type-in">
+        <label for="ctx-text" class="vh">Type what is on today or what you have been doing</label>
+        <input id="ctx-text" type="text" autocomplete="off" enterkeyhint="done" placeholder="workout 10-12, two coffees">
+        <button type="button" class="btn-quiet" id="ctx-add">Add</button>
+      </div>
+      <p class="meta" id="act-msg" aria-live="polite"></p>
+      <div id="usual"></div>
+      <div class="add-block">
+        <p>Or tap an activity and set its time</p>
+        <div class="chips" id="act-types"></div>
+      </div>
+      <div id="act-form" class="act-form" hidden>
+        <p id="act-form-title"></p>
+        <div class="fields">
+          <label class="field" for="act-s">From <input id="act-s" type="time" step="300"></label>
+          <label class="field" for="act-e">To <input id="act-e" type="time" step="300"></label>
+        </div>
+        <div class="row"><button type="button" class="btn-quiet" data-when="now">Starting now</button><button type="button" class="btn-quiet" data-when="done">Just finished</button></div>
+        <div class="row" id="act-durs"></div>
+        <div class="row"><button type="button" class="btn" id="act-save">Add</button><button type="button" class="btn-quiet" id="act-cancel">Cancel</button><button type="button" class="btn-text" id="act-remove" hidden>Remove</button></div>
+      </div>
+      <details class="more" id="more-tags">
+        <summary>Coffee, sleep, mood and other things</summary>
+        <div id="chips"></div>
+      </details>
+    </div>
   </section>
 
   <div class="folds">
+    <details class="fold" id="alts-fold"><summary id="alts-sum">Other things that help now</summary><div class="fold-body"><div id="alts" class="alts"></div></div></details>
+    <details class="fold"><summary>Eat and drink</summary><div class="fold-body"><ul id="food" class="plain"></ul><details class="why" id="food-why"><summary>Why</summary><div class="why-body"></div></details></div></details>
+    <details class="fold"><summary>Skip for now</summary><div class="fold-body"><ul id="skip" class="plain no"></ul><details class="why" id="skip-why"><summary>Why</summary><div class="why-body"></div></details></div></details>
+  </div>
+
+  <div class="folds minor">
     <details class="fold" id="nudge-fold">
       <summary>Nudges at the three moments that matter</summary>
       <div class="fold-body">
@@ -374,11 +393,13 @@ footer { font-size: 0.8125rem; color: var(--muted); }
     <details class="fold">
       <summary>Wake and bed times</summary>
       <div class="fold-body">
-        <p>The curve is anchored to when you wake, so these two times shape everything above.</p>
+        <p>The curve is anchored to when you wake. These two times are your defaults; Ebb shifts the curve on days you log a different wake time, and learns your usual weekday and weekend ones.</p>
         <div class="fields">
           <label class="field" for="wake-in">I wake around <input id="wake-in" type="time" step="300"></label>
           <label class="field" for="bed-in">I go to bed around <input id="bed-in" type="time" step="300"></label>
         </div>
+        <p id="wake-info"></p>
+        <div class="row"><button type="button" class="btn-quiet" id="wake-redo">Set today's wake time</button></div>
         <div class="fields">
           <label class="field" for="prev-in">Look at another time of day <input id="prev-in" type="time" step="300"></label>
           <button id="prev-clear" class="btn-quiet" type="button" hidden>Back to now</button>
@@ -394,6 +415,7 @@ footer { font-size: 0.8125rem; color: var(--muted); }
         <p>What pushes cortisol up, according to the research used here: situations you cannot control or in which you are being judged, caffeine, hard physical effort, bright light late in the evening, short sleep the night before, cutting calories or skipping meals, and habitually drinking too little.</p>
         <p>Suggestions are ranked by three things: what fits this point on the curve, what you have logged today, and what has worked for you before. Every suggestion names its study under "Why". Several of the less usual ones rest on a single small trial, and where a step is my own reasoning from a finding it says so. Daylight hours are estimated for London's latitude.</p>
         <p>The stress buttons record how you feel, which is a different thing from cortisol: in lab studies the two moved together in only about a quarter of cases. Ebb uses your ratings to see what calms you and when your days run hot, and uses the curve for timing.</p>
+        <p>The curve moves with you. Log when you got up and it shifts for the day; after three mornings Ebb uses your usual weekday or weekend wake time by default. The dotted line is your own average stress rating by hour, from 1 at the bottom to 5 at the top, and appears once at least three hours have two ratings each. The cortisol line itself stays a typical pattern, because a phone cannot measure it.</p>
         <p>Under the curve, bars mark your activities and the small numbers are your stress ratings. The dashed line is a rough sketch of what your plan adds. Hard training and being judged push cortisol up, and it peaks about 20 minutes after a stressful event ends. The sizes of the bumps are illustrative.</p>
         <h3>Sources</h3>
         <ul id="sources"></ul>
@@ -418,17 +440,23 @@ const parseHM = (s, d) => { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); return
 const HOUR = 3600e3;
 const local = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* optional */ } }
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { /* optional */ } }
 };
+// Your data lives under these keys in the browser's storage for this site. App updates replace the
+// page's files only and never touch them. The names must stay the same in every future version.
+const KEY_MAIN = 'ebb.state', KEY_B1 = 'ebb.backup.1', KEY_B2 = 'ebb.backup.2';
+let saveOK = true, restoredFrom = '', askedPersist = false;
 
 /* ---------- state: settings, today's log, and what has been learned ---------- */
 const newDay = (key) => ({ key, tags: {}, done: {}, later: {}, off: [], counted: {}, acts: [], stress: [], offActs: [] });
 const blank = () => ({ v: 3, wake: '07:00', bed: '22:00', nudges: false, days: 0, updated: 0,
-  day: newDay(''), actions: {}, habits: {}, hist: [], stressBy: { phase: {}, act: {} } });
+  day: newDay(''), actions: {}, habits: {}, hist: [], wakeLog: [], stressBy: { phase: {}, act: {}, hour: {} } });
 function normalize(o) {
   const b = blank();
   if (!o || typeof o !== 'object') return b;
   const s = Object.assign(b, o);
+  s.v = 3;
   s.day = Object.assign(blank().day, o.day || {});
   for (const k of ['tags', 'done', 'later', 'counted']) if (!s.day[k] || typeof s.day[k] !== 'object') s.day[k] = {};
   for (const k of ['off', 'acts', 'stress', 'offActs']) if (!Array.isArray(s.day[k])) s.day[k] = [];
@@ -436,21 +464,40 @@ function normalize(o) {
   if (!s.stressBy || typeof s.stressBy !== 'object') s.stressBy = {};
   if (!s.stressBy.phase) s.stressBy.phase = {};
   if (!s.stressBy.act) s.stressBy.act = {};
+  if (!s.stressBy.hour) s.stressBy.hour = {};
+  if (!Array.isArray(s.wakeLog)) s.wakeLog = [];
   if (!s.actions || typeof s.actions !== 'object') s.actions = {};
   if (!s.habits || typeof s.habits !== 'object') s.habits = {};
   return s;
 }
 let S = (() => {
-  try {
-    const raw = local.get('ebb.state');
-    if (raw) return normalize(JSON.parse(raw));
-  } catch (e) { /* fall through */ }
+  // main copy first; if it is missing or unreadable, fall back to yesterday's backup, then the one before
+  for (const k of [KEY_MAIN, KEY_B1, KEY_B2]) {
+    const raw = local.get(k);
+    if (!raw) continue;
+    try {
+      const o = JSON.parse(raw);
+      if (o && typeof o === 'object' && o.day) { if (k !== KEY_MAIN) restoredFrom = k; return normalize(o); }
+    } catch (e) { if (k === KEY_MAIN) local.set('ebb.state.damaged', raw.slice(0, 300000)); }
+  }
   const s = blank();
   s.wake = local.get('ebb.wake') || s.wake;   // carried over from the first version
   s.bed = local.get('ebb.bed') || s.bed;
   return s;
 })();
-const wakeH = () => parseHM(S.wake, 7);
+const setWake = () => parseHM(S.wake, 7);            // the default from settings; also fixes where a "day" begins
+function usualWake(wd) {
+  const weekend = wd === 0 || wd === 6;
+  const xs = S.wakeLog.filter((e) => (e.wd === 0 || e.wd === 6) === weekend).slice(-10).map((e) => e.w);
+  if (xs.length < 3) return null;
+  return Math.round(xs.slice().sort((a, b) => a - b)[Math.floor(xs.length / 2)] * 12) / 12;
+}
+// The wake time the curve is drawn from: what you logged today, else your learned usual, else the setting.
+const wakeH = () => {
+  if (typeof S.day.wake === 'number') return S.day.wake;
+  const u = usualWake(weekdayOf(S.day.key));
+  return u === null ? setWake() : u;
+};
 const bedH = () => parseHM(S.bed, 22);
 
 let preview = null;                 // clock hours, or null for the real time
@@ -466,7 +513,13 @@ let resetArmed = 0;
 let remoteRef = null, remoteBusy = false, remoteDirty = false, saveTimer = 0;
 function save() {
   S.updated = Date.now();
-  local.set('ebb.state', JSON.stringify(S));
+  // first save of a day: yesterday's state becomes backup 1, the previous backup 1 becomes backup 2
+  if (local.get('ebb.backup.day') !== S.day.key) {
+    const cur = local.get(KEY_MAIN);
+    if (cur) { const b1 = local.get(KEY_B1); if (b1) local.set(KEY_B2, b1); local.set(KEY_B1, cur); }
+    local.set('ebb.backup.day', S.day.key);
+  }
+  saveOK = local.set(KEY_MAIN, JSON.stringify(S));
   if (!remoteRef) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(pushRemote, 1200);
@@ -496,7 +549,7 @@ async function pullRemote() {
 
 /* ---------- the day ---------- */
 function dayKeyOf(d) {
-  const x = new Date(d.getTime() - mod(wakeH() - 3, 24) * HOUR);   // a "day" starts three hours before waking
+  const x = new Date(d.getTime() - mod(setWake() - 3, 24) * HOUR);   // a "day" starts three hours before waking
   return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate());
 }
 function weekdayOf(key) {
@@ -578,7 +631,7 @@ const ACT_WORDS = [
 const LEVELS = ['calm', 'fine', 'tense', 'stressed', 'overloaded'];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const r5 = (h) => Math.round(h * 12) / 12;
-const dayStart = () => mod(wakeH() - 3, 24);
+const dayStart = () => mod(setWake() - 3, 24);
 const normH = (h) => { h = mod(h, 24); return h < dayStart() ? h + 24 : h; };   // hours on today's own clock, so 01:00 tonight sorts after 23:00
 const span2 = (a) => `${fmt(a.s)} to ${fmt(a.e)}`;
 
@@ -735,6 +788,7 @@ function logStress(v) {
   S.day.stress.push(entry);
   const bump = (o, k) => { const e = o[k] || (o[k] = { n: 0, sum: 0 }); e.n++; e.sum += v; };
   bump(S.stressBy.phase, entry.p);
+  bump(S.stressBy.hour, String(new Date(entry.t).getHours()));
   if (entry.a) bump(S.stressBy.act, entry.a);
   touchDay();
 }
@@ -743,6 +797,7 @@ function undoStress() {
   if (!e) return;
   const drop = (o, k) => { if (o[k]) { o[k].n = Math.max(0, o[k].n - 1); o[k].sum = Math.max(0, o[k].sum - e.v); } };
   drop(S.stressBy.phase, e.p);
+  drop(S.stressBy.hour, String(new Date(e.t).getHours()));
   if (e.a) drop(S.stressBy.act, e.a);
 }
 
@@ -1189,6 +1244,7 @@ function context() {
 }
 
 /* ---------- rendering ---------- */
+let hasRhythm = false, wakeOpen = false;
 function drawCurve(ctx) {
   const t = ctx.t, box = $('#curve');
   const W = Math.max(260, box.clientWidth || 540), H = 142;
@@ -1213,13 +1269,18 @@ function drawCurve(ctx) {
   const anchor = xn < 60 ? 'start' : (xn > W - 60 ? 'end' : 'middle');
   const bars = acts.map((a) => { const x0 = x(a.s); let x1 = x(a.e); if (x1 <= x0) x1 = L + iw; return `<rect class="c-act ${ACT[a.type].load}" x="${x0.toFixed(1)}" y="${base + 6}" width="${Math.max(3, x1 - x0).toFixed(1)}" height="6" rx="3"/>`; }).join('');
   const marks = ctx.record ? S.day.stress.map((e) => { const dt = new Date(e.t), cx = x(dt.getHours() + dt.getMinutes() / 60).toFixed(1); return `<g class="c-s"><circle cx="${cx}" cy="${base + 26}" r="7.5"/><text x="${cx}" y="${base + 29.5}">${e.v}</text></g>`; }).join('') : '';
+  // your own rhythm: average stress rating per hour of the day, 1 at the baseline and 5 at the top
+  const hrs = Object.entries(S.stressBy.hour).filter(([, e]) => e.n >= 2).map(([h, e]) => [x(+h + 0.5), base - (e.sum / e.n - 1) / 4 * ih]).sort((a, b) => a[0] - b[0]);
+  hasRhythm = hrs.length >= 3;
+  const rhythm = hasRhythm ? `<path class="c-you" d="${hrs.map((pt, i) => (i ? 'L' : 'M') + pt[0].toFixed(1) + ' ' + pt[1].toFixed(1)).join('')}"/>` +
+    hrs.map((pt) => `<circle class="c-you-dot" cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="2.2"/>`).join('') : '';
   box.innerHTML =
     `<svg viewBox="0 0 ${W} ${H}" class="${firstCurve ? 'intro' : ''}" aria-hidden="true">` +
     `<rect class="c-sleep" x="${L}" y="${T - 6}" width="${(xw - L).toFixed(1)}" height="${ih + 6}"/>` +
     `<rect class="c-sleep" x="${xb.toFixed(1)}" y="${T - 6}" width="${(L + iw - xb).toFixed(1)}" height="${ih + 6}"/>` +
     `<path class="c-area" d="${d}L${(L + iw).toFixed(1)} ${base}L${L} ${base}Z"/>` +
     `<line class="c-base" x1="${L}" y1="${base}" x2="${L + iw}" y2="${base}"/>` +
-    `<path class="c-line" pathLength="1" d="${d}"/>` + (dp ? `<path class="c-plan" d="${dp}"/>` : '') + bars + marks +
+    `<path class="c-line" pathLength="1" d="${d}"/>` + (dp ? `<path class="c-plan" d="${dp}"/>` : '') + rhythm + bars + marks +
     `<line class="c-tick" x1="${xw.toFixed(1)}" y1="${base}" x2="${xw.toFixed(1)}" y2="${base + 4}"/>` +
     `<line class="c-tick" x1="${xb.toFixed(1)}" y1="${base}" x2="${xb.toFixed(1)}" y2="${base + 4}"/>` +
     `<text class="c-label" x="${xw.toFixed(1)}" y="${H - 4}" text-anchor="middle">${fmt(wake)} wake</text>` +
@@ -1277,7 +1338,7 @@ function renderList(ctx) {
         : `<article class="card"><h3>That is everything for now.</h3><p>Nothing more is needed. Come back whenever you like.</p></article>`;
   const rest = busy ? items.slice(0, 3) : items.slice(1);
   $('#alts').innerHTML = rest.length
-    ? `<p>${busy ? 'Ready for afterwards' : 'Or one of these'}</p>` + rest.map((a) =>
+    ? rest.map((a) =>
       `<details class="alt"><summary><span class="t">${esc(titleOf(a, ctx))}</span><span class="m">${esc(a.mins)}</span></summary>` +
       `<div class="alt-body">${stepsHtml(a, ctx)}${pacerHtml(a, ctx)}${actBtns(a, ctx)}${whyHtml(a, ctx)}</div></details>`).join('')
     : '';
@@ -1288,6 +1349,8 @@ function renderList(ctx) {
   section('#food', '#food-why', food(ctx));
   section('#skip', '#skip-why', skips(ctx));
   section('#hints', '#hints-why', ctx.flags.hints);
+  $('#alts-fold').hidden = !rest.length;
+  $('#alts-sum').textContent = busy ? 'Ready for afterwards' : rest.length === 1 ? '1 other thing that helps now' : `${rest.length} other things that help now`;
   renderRate(ctx);
   return items;
 }
@@ -1299,6 +1362,24 @@ function renderRate(ctx) {
   box.innerHTML = `<div class="rate" role="group" aria-label="Stress level after what you just did"><span>Logged “${esc(plainTitle(a))}”. How stressed are you now?</span>` +
     `<div class="row">${[1, 2, 3, 4, 5].map((v) => `<button type="button" class="lvl sm" data-after="${v}" aria-label="${v}: ${LEVELS[v - 1]}">${v}</button>`).join('')}` +
     `<button type="button" class="btn-text" data-after="skip">Skip</button></div></div>`;
+}
+
+function renderWake(ctx) {
+  const box = $('#wake-ask'), eff = wakeH();
+  const logged = typeof S.day.wake === 'number', wd = weekdayOf(S.day.key), u = usualWake(wd);
+  const n = S.wakeLog.filter((e) => (e.wd === 0 || e.wd === 6) === (wd === 0 || wd === 6)).length;
+  $('#wake-info').textContent = `Today the curve starts from a ${fmt(eff)} wake-up: ` +
+    (logged ? 'you logged it today.' : u !== null ? `your usual ${wd === 0 || wd === 6 ? 'weekend' : 'weekday'} time, learned from ${Math.min(n, 10)} mornings.` : 'your default. Log three mornings and Ebb learns your usual time.');
+  // open before your usual wake time: you are clearly up already, so offer to move the curve
+  const early = !logged && !S.day.wakeSkip && ctx.ph.key === 'predawn';
+  if (!ctx.record || (!wakeOpen && !early && (logged || S.day.wakeSkip || ctx.ph.night || ctx.ph.h > 10))) { box.innerHTML = ''; return; }
+  const x = `<button type="button" class="x" data-wake="skip" aria-label="Do not ask today">×</button>`;
+  box.innerHTML = wakeOpen
+    ? `<label for="wake-today">I got up at</label><input type="time" id="wake-today" step="300" value="${fmt(logged ? eff : (early || ctx.ph.h <= 2) ? r5(ctx.t) : eff)}">` +
+      `<button type="button" class="btn-quiet" data-wake="set">Set</button><button type="button" class="btn-text" data-wake="cancel">Cancel</button>`
+    : early
+      ? `<span>Already up?</span><button type="button" class="btn-text" data-wake="now">Yes, just got up</button><button type="button" class="btn-text" data-wake="other">Other time</button>` + x
+      : `<span>Up at about ${fmt(eff)} today?</span><button type="button" class="btn-text" data-wake="yes">Yes</button><button type="button" class="btn-text" data-wake="other">Other time</button>` + x;
 }
 
 function renderScale(ctx) {
@@ -1316,6 +1397,12 @@ function renderScale(ctx) {
 }
 
 let formState = null;      // { type, id } while the add or edit form is open
+let addOpen = false;       // the "Add something" panel
+function showAdd(open) {
+  addOpen = open;
+  $('#add-panel').hidden = !open;
+  const b = $('#add-open'); b.setAttribute('aria-expanded', String(open)); b.textContent = open ? 'Close' : '+ Add something';
+}
 function renderPlan(ctx) {
   $('#acts').innerHTML = S.day.acts.map((a) => {
     const st = ctx.tn >= a.e ? 'done' : ctx.tn >= a.s ? 'now' : '';
@@ -1344,6 +1431,7 @@ function openForm(type, act) {
   const ctx = context();
   const d = act || defaultTimes(type, ctx.t);
   formState = { type, id: act ? act.id : null, name: act ? act.name : '' };
+  showAdd(true);
   $('#act-s').value = fmt(d.s); $('#act-e').value = fmt(d.e);
   renderPlan(ctx);
   $('#act-form').scrollIntoView({ block: 'nearest' });
@@ -1369,7 +1457,7 @@ function renderNotes(ctx, changed) {
       `<div class="row"><button type="button" class="btn-quiet" id="to-list">Show me</button></div></div>`;
   }
   if (counted.length) html += `<p class="meta">Counting today: ${esc(counted.join(' · '))}</p>`;
-  if (guessed.length) html += `<p class="meta">Assumed from your usual day (dashed): ${esc(guessed.join(', '))}. Tap one to confirm it, or <button type="button" class="btn-text" id="drop-guess">drop these for today</button>.</p>`;
+  if (guessed.length) html += `<p class="meta">Assumed from your usual day: ${esc(guessed.join(', '))}. <button type="button" class="btn-text" id="drop-guess">Drop for today</button></p>`;
   box.innerHTML = html;
 }
 
@@ -1408,7 +1496,11 @@ function renderLearned() {
   if (!rows.length) rows.push('<li><span>Nothing yet. Ebb starts adapting once you mark a few things done or log what you have been doing. Until then it runs on the research defaults, which work fine without any input.</span></li>');
   else rows.unshift(`<li><span>Used on ${S.days || 1} day${(S.days || 1) === 1 ? '' : 's'}, ${S.hist.length} planned day${S.hist.length === 1 ? '' : 's'} on record.</span></li>`);
   $('#learned').innerHTML = rows.join('');
-  $('#sync-status').textContent = remoteRef ? 'Saved to your Claude account, so it follows you across devices.' : 'Saved on this device only.';
+  const stamp = S.updated ? new Date(S.updated).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  $('#sync-status').textContent = (remoteRef ? 'Saved to your Claude account, so it follows you across devices.'
+    : !saveOK ? 'Saving is blocked on this device (for example in Private Browsing), so nothing will be kept.'
+      : `Saved on this device${stamp ? ', last on ' + stamp : ''}. Updating the app does not touch it, and Ebb keeps a copy from each of the last two days as a backup.`) +
+    (restoredFrom ? ' Your data was restored from a backup because the main copy could not be read.' : '');
   $('#reset').textContent = resetArmed ? 'Tap again to erase everything' : 'Erase what Ebb has learned';
 }
 
@@ -1423,7 +1515,7 @@ function render(force, changed) {
   $('#phase-title').textContent = PHASE[ph.key][0];
   $('#phase-body').textContent = PHASE[ph.key][1];
   drawCurve(ctx);
-  $('#curve-cap').textContent = `Typical cortisol. Now about ${Math.max(5, Math.round(levelAt(ph.h) / 5) * 5)}% of the morning peak.` + (S.day.acts.length ? ' Dashed: your plan.' : '');
+  $('#curve-cap').textContent = `Typical cortisol for a ${fmt(wakeH())} wake-up. Now about ${Math.max(5, Math.round(levelAt(ph.h) / 5) * 5)}% of the peak.` + (S.day.acts.length ? ' Dashed: your plan.' : '') + (hasRhythm ? ' Dotted: your usual stress by hour.' : '');
   const fl = ctx.flags, mins = fl.next ? Math.round((fl.next.s - ctx.tn) * 60) : 0;
   $('#plan-line').textContent = [fl.cur ? `Now: ${actLabel(fl.cur)} until ${fmt(fl.cur.e)}.` : '',
     fl.next ? `Next: ${actLabel(fl.next)} at ${fmt(fl.next.s)}${mins <= 180 ? ` (in ${mins >= 60 ? Math.floor(mins / 60) + ' h ' : ''}${mins % 60} min)` : ''}.` : ''].filter(Boolean).join(' ');
@@ -1433,10 +1525,11 @@ function render(force, changed) {
   const key = [ph.key, ctx.light, t < s.rise + 0.25, t <= s.set - 0.6, t <= s.set - 0.4, ph.toBed <= 8, ph.toBed <= 6, ph.toBed < 2.5, ph.toBed < 0.75,
     [...ctx.tags].map(([a, w]) => a + w).sort().join(','), S.wake, S.bed, preview === null ? S.day.key : 'p',
     Object.keys(S.day.done).length, Object.keys(S.day.later).length, Math.floor(ctx.nowMs / (30 * 60e3)),
-    JSON.stringify(S.day.acts), S.day.stress.length, S.day.offActs.join(), (ctx.flags.cur || {}).id, (ctx.flags.next || {}).id, ctx.flags.hints.length].join('|');
+    JSON.stringify(S.day.acts), S.day.stress.length, S.day.offActs.join(), (ctx.flags.cur || {}).id, (ctx.flags.next || {}).id, ctx.flags.hints.length, S.day.wake, S.day.wakeSkip, wakeOpen, S.wakeLog.length].join('|');
   if (force || key !== lastKey) {
     lastKey = key;
     renderList(ctx);
+    renderWake(ctx);
     renderScale(ctx);
     renderPlan(ctx);
     renderChips(ctx);
@@ -1568,6 +1661,8 @@ function markDone(id) {
 
 document.addEventListener('click', async (e) => {
   const q = (sel) => e.target.closest(sel);
+  // ask the browser once to keep this site's storage even when the device runs short of space
+  if (!askedPersist) { askedPersist = true; try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (err) { /* optional */ } }
   let el;
   if ((el = q('.chip[data-tag]'))) {
     const tag = el.dataset.tag, ctx = context();
@@ -1598,6 +1693,23 @@ document.addEventListener('click', async (e) => {
     pendingRate = null; render(true); return;
   }
   if (q('#stress-undo')) { undoStress(); save(); render(true); return; }
+  if ((el = q('[data-wake]'))) {
+    const k = el.dataset.wake;
+    if (k === 'other') wakeOpen = true;
+    else if (k === 'cancel') wakeOpen = false;
+    else if (k === 'skip') { S.day.wakeSkip = 1; save(); }
+    else {
+      const w = k === 'yes' ? wakeH() : k === 'now' ? r5(context().t) : parseHM($('#wake-today').value, wakeH());
+      S.day.wake = w;
+      S.wakeLog = S.wakeLog.filter((x) => x.k !== S.day.key);
+      S.wakeLog.push({ k: S.day.key, wd: weekdayOf(S.day.key), w });
+      if (S.wakeLog.length > 60) S.wakeLog = S.wakeLog.slice(-60);
+      wakeOpen = false; touchDay(); save();
+    }
+    render(true); return;
+  }
+  if (q('#wake-redo')) { if (preview !== null) return; wakeOpen = true; render(true); $('#wake-ask').scrollIntoView({ block: 'center' }); return; }
+  if (q('#home-hint-x')) { local.set('ebb.hint.home', '1'); $('#home-hint').hidden = true; return; }
   if ((el = q('[data-act]'))) { if (preview !== null) { $('#act-msg').textContent = 'Go back to now to add activities.'; return; } if (formState && formState.type === el.dataset.act && !formState.id) { formState = null; renderPlan(context()); } else openForm(el.dataset.act); return; }
   if ((el = q('[data-dur]'))) { const s0 = parseHM($('#act-s').value, 12); $('#act-e').value = fmt(s0 + Number(el.dataset.dur)); return; }
   if ((el = q('[data-when]'))) {
@@ -1634,6 +1746,7 @@ document.addEventListener('click', async (e) => {
   if ((el = q('[data-usual]'))) { addAct(el.dataset.usual, Number(el.dataset.s), Number(el.dataset.e)); save(); render(true); return; }
   if (q('#usual-off')) { for (const u of usualToday()) S.day.offActs.push(u.type); save(); render(true); return; }
   if (q('#ctx-add')) { readText(); return; }
+  if (q('#add-open')) { if (preview !== null) return; showAdd(!addOpen); if (!addOpen) { formState = null; renderPlan(context()); } return; }
   if ((el = q('[data-pacer]'))) {
     const root = el.closest('.pacer');
     if (stopPacer) { stopPacer(); stopPacer = null; root.classList.remove('on'); el.textContent = 'Breathe with a guide'; }
@@ -1644,7 +1757,7 @@ document.addEventListener('click', async (e) => {
   if (q('#drop-guess')) { for (const [t, w] of context().tags) if (w < 1 && !S.day.off.includes(t)) S.day.off.push(t); save(); render(true); return; }
   if (q('#prev-clear')) { preview = null; previewTags.clear(); $('#prev-in').value = ''; $('#prev-clear').hidden = true; render(true); return; }
   if (q('#reset')) {
-    if (Date.now() - resetArmed < 6000) { const keep = { wake: S.wake, bed: S.bed, nudges: S.nudges }; S = Object.assign(blank(), keep); resetArmed = 0; pendingRate = null; save(); render(true); }
+    if (Date.now() - resetArmed < 6000) { const keep = { wake: S.wake, bed: S.bed, nudges: S.nudges }; S = Object.assign(blank(), keep); local.del(KEY_B1); local.del(KEY_B2); local.del('ebb.backup.day'); resetArmed = 0; pendingRate = null; save(); render(true); }
     else { resetArmed = Date.now(); renderLearned(); setTimeout(() => { resetArmed = 0; renderLearned(); }, 6200); }
     return;
   }
@@ -1697,6 +1810,9 @@ $('#chips').innerHTML = GROUPS.map(([label, chips]) =>
 $('#act-types').innerHTML = Object.entries(ACT).map(([id, a]) => `<button type="button" class="chip" data-act="${id}" aria-pressed="false">${esc(a.chip)}</button>`).join('');
 $('#act-durs').innerHTML = [[0.5, '30 min'], [1, '1 h'], [1.5, '1.5 h'], [2, '2 h'], [3, '3 h']].map(([d, l]) => `<button type="button" class="btn-quiet" data-dur="${d}">${l}</button>`).join('');
 
+// iPhone Safari tab (not the home-screen app): its storage is separate and can expire, so point to the home screen once
+try { if ('standalone' in navigator && !navigator.standalone && window.top === window.self && !local.get('ebb.hint.home')) $('#home-hint').hidden = false; } catch (e) { /* optional */ }
+
 syncInputs();
 render(true);
 requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('ready')));
@@ -1706,7 +1822,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
   pullRemote();
   // opened again after a while: start at the top with a fresh list
-  if (hiddenAt && Date.now() - hiddenAt > 20 * 60e3) { formState = null; window.scrollTo(0, 0); render(true); } else render(false);
+  if (hiddenAt && Date.now() - hiddenAt > 20 * 60e3) { formState = null; showAdd(false); window.scrollTo(0, 0); render(true); } else render(false);
 });
 if ('ResizeObserver' in window) {
   let lastW = $('#curve').clientWidth;
@@ -1743,7 +1859,7 @@ if ('ResizeObserver' in window) {
 // Opened as its own page (for example on GitHub Pages), Ebb can install to the home screen and open offline.
 try { if (window.top === window.self && 'serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* optional */ }
 
-window.__ebb = { rank, skips, notes, food, phaseAt, sun, levelAt, ACTIONS, personal, parseActs, typical, usualToday, addAct, logStress, get S() { return S; }, set S(v) { S = normalize(v); }, activeTags, nudgeList, context, render };
+window.__ebb = { rank, skips, notes, food, phaseAt, sun, levelAt, ACTIONS, personal, parseActs, typical, usualToday, addAct, logStress, usualWake, wakeH, get S() { return S; }, set S(v) { S = normalize(v); }, activeTags, nudgeList, context, render };
 })();
 </script>
 </body>
